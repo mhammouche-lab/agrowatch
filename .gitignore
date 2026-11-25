@@ -1,0 +1,17 @@
+# Les données ne vont pas sur GitHub : on les partage dans le dossier de l'école
+data/raw/
+data/clean/
+data/cache_html/
+data/*.db
+!data/fake.csv
+
+# Python et notebooks
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Divers
+.DS_Store
+.env
