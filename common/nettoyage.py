@@ -17,26 +17,37 @@ import pandas as pd
 TVA_FRUITS_LEGUMES = 0.055  # TVA à 5,5 % sur les fruits et légumes
 
 # Provenances qu'on sait reconnaître. On cherche la plus longue d'abord.
-PROVENANCES_FRANCE = ["France", "Corse"]
+PROVENANCES_FRANCE = [
+    "France", "Corse", "Antilles", "Guadeloupe", "Martinique", "Réunion",
+    "Grenoble",  # "NOIX AOP Grenoble" : l'AOP est française
+]
 PROVENANCES_IMPORT = [
-    "hors Fr.", "U.E.", "Espagne", "Italie", "Portugal", "Maroc", "Belgique",
+    "hors Fr.", "hors UE", "U.E.", "Afrique", "Amérique", "Espagne", "Italie", "Portugal", "Maroc", "Belgique",
     "Pays-Bas", "Allemagne", "Pologne", "Grèce", "Turquie", "Israël",
     "Afrique du Sud", "Chili", "Argentine", "Brésil", "Pérou", "Colombie",
     "Equateur", "Costa Rica", "Côte d'Ivoire", "Nouvelle-Zélande", "Sénégal",
     "Egypte", "Tunisie", "Mexique", "Inde", "Chine",
 ]
 
-# Unités écrites entre parenthèses à la fin du libellé
-UNITES = {
-    "(la pièce)": "pièce",
-    "(la botte)": "botte",
-    "(le filet)": "filet",
-    "(la barquette)": "barquette",
-    "(le bouquet)": "bouquet",
-    "(le cdt 2)": "lot de 2",
+# Unité écrite entre parenthèses : "(la pièce)", "(le cdt 4)", "(les 5 fruits)"...
+# Toute parenthèse qui commence par le / la / les / l' donne l'unité du prix.
+# Les autres parenthèses, comme "(hors Victoria)" ou "(hors Fr.)", ne sont pas des unités.
+MOTIF_UNITE = re.compile(r"\((?:les|le|la|l')\s*([^)]*)\)", re.IGNORECASE)
+
+# Conditionnements : nom affiché -> motif cherché ("barq." = barquette)
+CONDITIONNEMENTS = {
+    "vrac": r"vrac", "sachet": r"sachet", "filet": r"filet", "colis": r"colis",
+    "sac": r"sac", "barquette": r"barquette|barq", "botte": r"botte", "cdt": r"cdt",
 }
 
-CONDITIONNEMENTS = ["vrac", "sachet", "filet", "colis", "sac", "barquette", "botte", "cdt"]
+
+def _nom_unite(texte_unite):
+    """ "pièce" -> "pièce", "cdt 4" -> "lot de 4", "kg" -> "kg", "5 fruits" -> "5 fruits" """
+    texte_unite = texte_unite.strip().lower()
+    lot = re.fullmatch(r"cdt\s*(\d+)", texte_unite)
+    if lot:
+        return f"lot de {lot.group(1)}"
+    return texte_unite
 
 
 def decouper_libelle(libelle):
@@ -50,17 +61,19 @@ def decouper_libelle(libelle):
 
     # 1. Unité : par défaut le kg, sauf mention entre parenthèses
     unite = "kg"
-    for marque, nom in UNITES.items():
-        if marque in texte:
-            unite = nom
-            texte = texte.replace(marque, "").strip()
+    trouve = MOTIF_UNITE.search(texte)
+    if trouve:
+        unite = _nom_unite(trouve.group(1))
+        texte = " ".join(MOTIF_UNITE.sub("", texte).split())
 
     # 2. Produit : les premiers mots écrits en MAJUSCULES ("POMME DE TERRE")
     mots = texte.split(" ")
     mots_produit = []
     for mot in mots:
-        # On s'arrête aussi sur un mot avec un point, comme "U.E." (une provenance)
-        if mot.isupper() and any(c.isalpha() for c in mot) and "." not in mot:
+        # On s'arrête aussi sur un mot avec un point, comme "U.E." (une provenance),
+        # et sur les labels "AOP" / "IGP" ("NOIX AOP Grenoble" -> produit "noix")
+        if (mot.isupper() and any(c.isalpha() for c in mot) and "." not in mot
+                and mot not in ("AOP", "IGP")):
             mots_produit.append(mot)
         else:
             break
@@ -85,9 +98,9 @@ def decouper_libelle(libelle):
 
     # 6. Conditionnement : vrac, sachet, filet...
     conditionnement = ""
-    for mot in CONDITIONNEMENTS:
-        if re.search(r"(?<!\w)" + mot + r"(?!\w)", reste.lower()):
-            conditionnement = mot
+    for nom, motif in CONDITIONNEMENTS.items():
+        if re.search(r"(?<!\w)(?:" + motif + r")(?!\w)", reste.lower()):
+            conditionnement = nom
             break
 
     return {

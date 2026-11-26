@@ -52,6 +52,26 @@ assert d["origine"] == "Import" and d["conditionnement"] == "sac"
 d = decouper_libelle("CLÉMENTINE Corse cal 1-2 vrac")
 assert d["produit"] == "clémentine" and d["origine"] == "France"
 
+# 3 bis. Libellés réels du marché 2503 (semaine du 16-11-2026)
+# Prix par lot ou par fruits : ce n'est pas un prix au kg
+d = decouper_libelle("POMME Golden France biologique cdt 4 (le cdt 4)")
+assert d["unite"] == "lot de 4" and d["conditionnement"] == "cdt", d
+d = decouper_libelle("BANANE hors Fr. biologique 5 fruits (les 5 fruits)")
+assert d["unite"] == "5 fruits" and d["origine"] == "Import", d
+# Une parenthèse qui n'est pas une unité ne change rien
+d = decouper_libelle("ANANAS standard (hors Victoria) (la pièce)")
+assert d["unite"] == "pièce" and d["produit"] == "ananas", d
+d = decouper_libelle("KIWI vert UE (hors Fr.) cdt 1kg")
+assert d["unite"] == "kg" and d["origine"] == "Import", d
+# Provenances qui étaient "inconnue"
+for libelle in ("BANANE Afrique vrac", "BANANE Amérique vrac", "KIWI vert hors UE. vrac (la pièce)"):
+    assert decouper_libelle(libelle)["origine"] == "Import", libelle
+assert decouper_libelle("BANANE Afrique du Sud vrac")["provenance"] == "Afrique du Sud"
+d = decouper_libelle("NOIX AOP Grenoble sachet 500g")
+assert d["produit"] == "noix" and d["origine"] == "France" and d["conditionnement"] == "sachet", d
+d = decouper_libelle("RAISIN blanc Chasselas AOP Moissac France barq.")
+assert d["produit"] == "raisin" and d["conditionnement"] == "barquette", d
+
 # 4. Nettoyage complet : HT -> TTC, pas de prix au kg pour "la pièce" / "la botte"
 lignes = gms + rungis
 for l in lignes:
