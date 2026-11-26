@@ -3,6 +3,7 @@ data/raw/
 data/clean/
 data/cache_html/
 data/*.db
+data/*.log
 !data/fake.csv
 
 # Python et notebooks
