@@ -71,9 +71,10 @@ def decouper_libelle(libelle):
     mots_produit = []
     for mot in mots:
         # On s'arrête aussi sur un mot avec un point, comme "U.E." (une provenance),
-        # et sur les labels "AOP" / "IGP" ("NOIX AOP Grenoble" -> produit "noix")
+        # et sur les labels ou zones écrits en majuscules ("NOIX AOP Grenoble" -> produit "noix",
+        # "KIWI UE (hors Fr.)" -> produit "kiwi")
         if (mot.isupper() and any(c.isalpha() for c in mot) and "." not in mot
-                and mot not in ("AOP", "IGP")):
+                and mot not in ("AOP", "AOC", "IGP", "UE")):
             mots_produit.append(mot)
         else:
             break

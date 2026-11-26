@@ -63,6 +63,10 @@ d = decouper_libelle("ANANAS standard (hors Victoria) (la pièce)")
 assert d["unite"] == "pièce" and d["produit"] == "ananas", d
 d = decouper_libelle("KIWI vert UE (hors Fr.) cdt 1kg")
 assert d["unite"] == "kg" and d["origine"] == "Import", d
+d = decouper_libelle("KIWI UE (hors Fr.) cdt 1kg")
+assert d["produit"] == "kiwi" and d["origine"] == "Import", d
+d = decouper_libelle("RAISIN blanc Chasselas AOC Moissac France barq.")
+assert d["produit"] == "raisin" and d["origine"] == "France", d
 # Provenances qui étaient "inconnue"
 for libelle in ("BANANE Afrique vrac", "BANANE Amérique vrac", "KIWI vert hors UE. vrac (la pièce)"):
     assert decouper_libelle(libelle)["origine"] == "Import", libelle
