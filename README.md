@@ -128,6 +128,31 @@ Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et mettez l'ad
 
 ---
 
+## Calendrier de travail sur un mois
+
+| Étape | Période prévue |
+|---|---|
+| Socle et architecture | Semaine 1 |
+| Scraping des historiques | Semaines 1 et 2 |
+| Nettoyage et normalisation | Mi-semaine 1 à fin de semaine 2 |
+| Base de données SQLite | Début de semaine 1 à fin de semaine 2 |
+| Analyses statistiques | Début de semaine 2 à fin de semaine 3 |
+| Dashboard | Début de semaine 1 à début de semaine 4 |
+| Automatisation | Mi-semaine 2 à première moitié de semaine 4 |
+| Tests d’intégration | Début de semaine 3 à fin de semaine 4 |
+| Présentation et soutenance | Semaine 4 |
+
+| Échéance | Livrable attendu |
+|---|---|
+| Fin de semaine 1 | Scrapers testés, schéma SQLite, dashboard initial et échantillons propres |
+| Fin de semaine 2 | Historiques collectés et données normalisées |
+| Fin de semaine 3 | Analyses statistiques, visualisations et fonctionnalités intégrées |
+| Fin de semaine 4 | Automatisation, tests, corrections et soutenance |
+
+Une démonstration collective en fin de chaque semaine permet de repérer rapidement les incompatibilités entre les contributions.
+
+---
+
 ## Règles pour travailler ensemble
 
 - **Chacun ne modifie que ses propres fichiers.** Les fichiers de `common/` ne changent qu'après accord du groupe.
