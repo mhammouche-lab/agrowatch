@@ -91,10 +91,16 @@ Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et mettez l'ad
 - Tient à jour ce README et la liste des sources
 
 **Ce qu'elle livre :**
-- `data/clean/bio_magasins.csv`
+- `data/clean/bio_magasins.csv`, produit par `scraping/bio_magasins.py`
 - `analyses/3_bio.ipynb` + `figures/bio_vs_conventionnel.png`, `figures/magasin_bio_vs_gms.png`
 - `dashboard/filtres.py`
 - `README.md` et `docs/sources.md`
+
+**Utiliser les filtres bio et origine dans une page du dashboard :**
+```python
+from dashboard.filtres import afficher_filtres
+df_filtre = afficher_filtres(df)   # affiche les filtres dans la barre latérale et renvoie le DataFrame filtré
+```
 
 ### Personne 4 : le prix de gros
 **Source :** RNM, MIN de Rungis, marché **123** (rnm.franceagrimer.fr/prix?M0123:MARCHE), € HT/kg, chaque jour depuis 2015 (un jour par semaine suffit) ; robots.txt (rnm.franceagrimer.fr/robots.txt) et mentions légales (rnm.franceagrimer.fr/rnm/infolegal.shtml).
@@ -169,3 +175,7 @@ Une démonstration collective en fin de chaque semaine permet de repérer rapide
 - Les prix de gros (Rungis) sont **HT**, ceux du détail sont **TTC**. On compare toujours `prix_ttc_kg`.
 - Les prix « à la pièce », « la botte » ou « la barquette » n'ont pas de `prix_ttc_kg` : on ne les compare pas aux prix au kg.
 - L'écart entre prix de gros et prix en rayon n'est pas la marge du magasin (transport, pertes, salaires).
+- Dans les magasins spécialisés bio (marchés 3026 et 3027), tous les produits sont bio, même si le libellé ne dit pas « biologique ». `scraping/bio_magasins.py` met `bio = True` pour ces lignes.
+- Les séries magasins bio commencent en mars 2022 : toutes les comparaisons bio partent de là.
+
+La liste complète des sources et leurs conditions de réutilisation est dans `docs/sources.md`.
