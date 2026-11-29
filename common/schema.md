@@ -39,7 +39,7 @@ Fichier : `data/clean/<nom>.csv`, produit par `nettoyer()`. Exemple complet : `d
 | origine | France | Une de : France, Import, inconnue (la Corse compte comme France) |
 | bio | True | True si « biologique » est dans le libellé |
 | conditionnement | vrac | vrac, sachet, filet, colis, sac, barquette, botte, cdt ou vide |
-| unite | kg | kg, pièce, botte, filet, barquette, bouquet, lot de 2 |
+| unite | kg | kg par défaut, sinon ce qui est écrit dans la parenthèse finale : pièce, botte, filet, barquette, bouquet, « lot de 4 » (pour « le cdt 4 »), « 5 fruits »… |
 | taxe | TTC | TTC ou HT |
 | prix_moyen | 1.80 | Prix tel qu'affiché |
 | prix_min / prix_max | 1.49 / 2.29 | Vide si absent, **jamais 0** |
