@@ -66,6 +66,8 @@ Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et donnez votr
 - `dashboard/page_prix_fruits.py`
 - `data/agrowatch.db` et le script `common/base.py` qui la crée
 
+**Créer la base commune** (après avoir mis les CSV propres dans `data/clean/`) : `python common/base.py`. Détails dans `common/schema.md`, partie 5.
+
 ### Personne 2 : légumes en grande surface
 **Source :** RNM, Légumes France DETAIL GMS, marché **2502** (rnm.franceagrimer.fr/prix?M2502:MARCHE), € TTC/kg, chaque semaine depuis 2015.
 

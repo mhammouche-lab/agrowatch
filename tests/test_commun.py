@@ -7,12 +7,15 @@ Lancer depuis le dossier du projet :
 """
 
 import os
+import sqlite3
 import sys
+import tempfile
 
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from common.base import charger_prix, connecter, construire_base, lire_prix
 from common.nettoyage import decouper_libelle, nettoyer
 from common.scraper_rnm import COLONNES, lire_page
 
@@ -96,6 +99,36 @@ assert pd.isna(botte["prix_ttc_kg"])
 faux = pd.read_csv(os.path.join(os.path.dirname(DOSSIER), "data", "fake.csv"))
 attendu = list(propre.columns)
 assert list(faux.columns) == attendu, (list(faux.columns), attendu)
+
+# 6. Base SQLite : création, chargement sans doublons, lecture
+with tempfile.TemporaryDirectory() as dossier_tmp:
+    chemin_fake = os.path.join(os.path.dirname(DOSSIER), "data", "fake.csv")
+    chemin_db = os.path.join(dossier_tmp, "test.db")
+    con = connecter(chemin_db)
+    n = charger_prix(con, chemin_fake)
+    assert n == len(faux), (n, len(faux))
+    charger_prix(con, chemin_fake)   # deuxième chargement : aucune ligne en double
+    assert con.execute("SELECT COUNT(*) FROM prix").fetchone()[0] == len(faux)
+    # Une case vide du CSV reste vide (NULL) dans la base, jamais 0
+    vides_csv = int(faux["prix_ttc_kg"].isna().sum())
+    vides_db = con.execute("SELECT COUNT(*) FROM prix WHERE prix_ttc_kg IS NULL").fetchone()[0]
+    assert vides_db == vides_csv, (vides_db, vides_csv)
+    con.close()
+
+    relu = lire_prix(chemin=chemin_db)
+    assert len(relu) == len(faux) and list(relu.columns) == list(faux.columns)
+    assert relu["bio"].dtype == bool and str(relu["date_debut"].dtype).startswith("datetime64")
+    un_produit = faux["produit"].iloc[0]
+    assert set(lire_prix(produits=[un_produit], chemin=chemin_db)["produit"]) == {un_produit}
+    assert lire_prix(au_kg=True, chemin=chemin_db)["prix_ttc_kg"].notna().all()
+
+    # construire_base() : charge ce qui existe, ignore les fichiers absents
+    dossier_propre = os.path.join(dossier_tmp, "clean")
+    os.makedirs(dossier_propre)
+    faux.to_csv(os.path.join(dossier_propre, "gms_fruits.csv"), index=False)
+    bilan = construire_base(os.path.join(dossier_tmp, "b.db"), dossier_propre)
+    assert bilan.set_index("fichier").loc["gms_fruits.csv", "lignes chargées"] == len(faux)
+    assert bilan.set_index("fichier").loc["rungis.csv", "lignes chargées"] == "absent"
 
 print("Tous les tests passent.")
 print(propre[["date_debut", "stade", "produit", "origine", "bio", "unite", "taxe", "prix_moyen", "prix_ttc_kg"]])
