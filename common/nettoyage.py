@@ -22,7 +22,7 @@ PROVENANCES_FRANCE = [
     "Grenoble",  # "NOIX AOP Grenoble" : l'AOP est française
 ]
 PROVENANCES_IMPORT = [
-    "hors Fr.", "hors UE", "U.E.", "Afrique", "Amérique", "Espagne", "Italie", "Portugal", "Maroc", "Belgique",
+    "Import", "hors Fr.", "hors UE", "U.E.", "Afrique", "Amérique", "Espagne", "Italie", "Portugal", "Maroc", "Belgique",
     "Pays-Bas", "Allemagne", "Pologne", "Grèce", "Turquie", "Israël",
     "Afrique du Sud", "Chili", "Argentine", "Brésil", "Pérou", "Colombie",
     "Equateur", "Costa Rica", "Côte d'Ivoire", "Nouvelle-Zélande", "Sénégal",

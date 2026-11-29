@@ -71,6 +71,11 @@ assert d["produit"] == "raisin" and d["origine"] == "France", d
 for libelle in ("BANANE Afrique vrac", "BANANE Amérique vrac", "KIWI vert hors UE. vrac (la pièce)"):
     assert decouper_libelle(libelle)["origine"] == "Import", libelle
 assert decouper_libelle("BANANE Afrique du Sud vrac")["provenance"] == "Afrique du Sud"
+# Libellés des magasins bio (3026/3027) : "Import" écrit en toutes lettres
+d = decouper_libelle("BANANE Import biologique (le kg)")
+assert d["origine"] == "Import" and d["unite"] == "kg" and d["produit"] == "banane", d
+d = decouper_libelle("ANANAS Import biologique vendu à la pièce (la pièce)")
+assert d["origine"] == "Import" and d["unite"] == "pièce", d
 d = decouper_libelle("NOIX AOP Grenoble sachet 500g")
 assert d["produit"] == "noix" and d["origine"] == "France" and d["conditionnement"] == "sachet", d
 d = decouper_libelle("RAISIN blanc Chasselas AOP Moissac France barq.")
