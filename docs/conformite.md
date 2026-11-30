@@ -16,11 +16,12 @@ Le pilote utilise les extraits du dépôt. La collecte automatisée reste suspen
 Depuis la racine du dépôt, avec les dépendances de `requirements.txt` :
 
 ```bash
-python tests/test_commun.py
-python analyses/4_echantillon_rungis.py
+python -m tests.test_commun
+python -m analyses.4_echantillon_rungis
+python -m streamlit run tests/demo_rungis.py
 ```
 
-Le script crée `data/clean/rungis_echantillon_2026-11-25.csv` au format commun et `data/clean/rungis_rapprochement_s1_2026-11-25.csv` pour la démo. Les deux CSV sont destinés au dossier partagé de l’école.
+Le pilote en ligne crée `data/clean/rungis_echantillon_rnm_AAAA-MM-JJ.csv` au format commun et `data/clean/rungis_rapprochement_s1_rnm_AAAA-MM-JJ.csv` pour la démo. La date dans le nom correspond à la collecte. La page Streamlit lit ces exports locaux.
 
 La cotation quotidienne de Rungis du 18 novembre et les cotations hebdomadaires GMS du 16 au 22 novembre 2026 appartiennent à la même semaine. Le premier filtre rapproche par semaine, produit, origine France/import et statut bio, sur les prix TTC au kg. En cas de rapprochement, relire les libellés pour vérifier la provenance, la variété, le calibre, la présentation et le conditionnement avant de calculer un écart.
 
