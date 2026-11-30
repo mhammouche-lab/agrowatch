@@ -45,7 +45,7 @@ propre = nettoyer(brut)
 propre.to_csv("data/clean/gms_legumes.csv", index=False)
 ```
 
-Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et mettez l'adresse mail du groupe dans `USER_AGENT` (en haut de `scraper_rnm.py`).
+Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et donnez votre adresse de contact au scraper (elle n'est pas écrite dans le code) : dans PowerShell, `$env:AGROWATCH_CONTACT = "votre.adresse@ecole.fr"` avant de lancer le script.
 
 ---
 
@@ -65,6 +65,8 @@ Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et mettez l'ad
 - `analyses/1_saisonnalite_fruits.ipynb` + `figures/heatmap_mois_fruits.png`
 - `dashboard/page_prix_fruits.py`
 - `data/agrowatch.db` et le script `common/base.py` qui la crée
+
+**Créer la base commune** (après avoir mis les CSV propres dans `data/clean/`) : `python common/base.py`. Détails dans `common/schema.md`, partie 5.
 
 ### Personne 2 : légumes en grande surface
 **Source :** RNM, Légumes France DETAIL GMS, marché **2502** (rnm.franceagrimer.fr/prix?M2502:MARCHE), € TTC/kg, chaque semaine depuis 2015.

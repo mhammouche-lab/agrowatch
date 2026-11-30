@@ -36,8 +36,12 @@ from bs4 import BeautifulSoup
 
 URL_PRIX = "https://rnm.franceagrimer.fr/prix"
 
-# Remplacez l'adresse mail par celle du groupe avant de lancer la collecte.
-USER_AGENT = "AgroWatch - projet etudiant Eugenia School (contact : a-completer@exemple.fr)"
+# Adresse de contact envoyée au site avec chaque requête (politesse du scraping).
+# Elle n'est pas écrite ici : chacun la met dans la variable d'environnement
+# AGROWATCH_CONTACT avant de lancer la collecte, par exemple dans PowerShell :
+#     $env:AGROWATCH_CONTACT = "prenom.nom@ecole.fr"
+CONTACT = os.environ.get("AGROWATCH_CONTACT", "").strip()
+USER_AGENT = "AgroWatch - projet etudiant Eugenia School" + (f" (contact : {CONTACT})" if CONTACT else "")
 
 PAUSE_SECONDES = 3
 
