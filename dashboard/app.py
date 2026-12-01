@@ -22,11 +22,12 @@ import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-st.set_page_config(page_title="AgroWatch", page_icon="🥕", layout="wide")
+st.set_page_config(page_title="AgroWatch", layout="wide",
+                   page_icon=os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icone.svg"))
 
 from api import calculs  # noqa: E402
 from common.base import CHEMIN_BASE  # noqa: E402
-from dashboard.theme import appliquer_theme, en_tete, section, source  # noqa: E402
+from dashboard.theme import appliquer_theme, cartes_kpi, en_tete, section, source  # noqa: E402
 
 
 def accueil():
@@ -34,6 +35,45 @@ def accueil():
     en_tete("AgroWatch : de la ferme au rayon",
             "De combien le prix augmente-t-il entre le marché de gros et le rayon ? "
             "Quand faut-il acheter ? Où trouver les rappels officiels ?")
+
+    # --- Chiffres clés ---
+    lignes = []
+    nb_prix, nb_series = 0, 0
+    if os.path.exists(CHEMIN_BASE):
+        con = sqlite3.connect(CHEMIN_BASE)
+        for stade, code, n, du, au in con.execute(
+                "SELECT stade, code_marche, COUNT(*), MIN(date_debut), MAX(date_debut) "
+                "FROM prix GROUP BY stade, code_marche ORDER BY code_marche"):
+            lignes.append({"Données": f"Prix · {stade} (marché {code})", "Lignes": n,
+                           "Du": du, "Au": au})
+            nb_prix += n
+            nb_series += 1
+        con.close()
+    else:
+        st.warning("La base `data/agrowatch.db` n'existe pas encore : lancez `python common/base.py`.")
+    nb_rappels, dernier = 0, "—"
+    if calculs.rappels_existent():
+        r = calculs.rappels()
+        nb_rappels = len(r)
+        dernier = f"{r['date_publication'].max():%d/%m/%Y}"
+        lignes.append({"Données": "Rappels · fruits et légumes", "Lignes": len(r),
+                       "Du": f"{r['date_publication'].min():%Y-%m-%d}",
+                       "Au": f"{r['date_publication'].max():%Y-%m-%d}"})
+
+    cartes_kpi([
+        {"motif": "mais", "libelle": "Relevés de prix", "valeur": f"{nb_prix:,}".replace(",", " "),
+         "detail": "RNM · FranceAgriMer ",
+         "badge": "chargés" if nb_prix else "en attente", "badge_ok": bool(nb_prix)},
+        {"motif": "verger", "libelle": "Stades de marché", "valeur": f"{nb_series} / 4",
+         "detail": "Gros, GMS, bio "},
+        {"motif": "sillons", "libelle": "Rappels officiels", "valeur": nb_rappels,
+         "detail": "RappelConso · DGCCRF ",
+         "badge": "à jour" if nb_rappels else "absents", "badge_ok": bool(nb_rappels)},
+        {"motif": "ble", "libelle": "Dernier rappel", "valeur": dernier,
+         "detail": "Fruits et légumes"},
+    ])
+
+    section(None, "À propos de ce tableau de bord")
     st.markdown(
         "Ce tableau de bord rassemble les prix des fruits et légumes relevés chaque semaine par "
         "le **Réseau des Nouvelles des Marchés** (FranceAgriMer) : au marché de gros de Rungis, "
@@ -42,22 +82,6 @@ def accueil():
         "Commencez par **Les 3 réponses**, puis explorez chaque page dans le menu à gauche.")
 
     section(None, "Les données chargées")
-    lignes = []
-    if os.path.exists(CHEMIN_BASE):
-        con = sqlite3.connect(CHEMIN_BASE)
-        for stade, code, n, du, au in con.execute(
-                "SELECT stade, code_marche, COUNT(*), MIN(date_debut), MAX(date_debut) "
-                "FROM prix GROUP BY stade, code_marche ORDER BY code_marche"):
-            lignes.append({"Données": f"Prix · {stade} (marché {code})", "Lignes": n,
-                           "Du": du, "Au": au})
-        con.close()
-    else:
-        st.warning("La base `data/agrowatch.db` n'existe pas encore : lancez `python common/base.py`.")
-    if calculs.rappels_existent():
-        r = calculs.rappels()
-        lignes.append({"Données": "Rappels · fruits et légumes", "Lignes": len(r),
-                       "Du": f"{r['date_publication'].min():%Y-%m-%d}",
-                       "Au": f"{r['date_publication'].max():%Y-%m-%d}"})
     if lignes:
         st.dataframe(lignes, hide_index=True, width="stretch")
     st.caption("Les mêmes données sont disponibles en JSON avec l'API : `uvicorn api.main:app --reload`, "
@@ -88,12 +112,12 @@ def charger_page(module, titre, qui):
 
 # (titre dans le menu, fichier dans dashboard/, auteur, adresse, icône)
 PAGES = [
-    ("Accueil", None, "personne 5", "accueil", "🏠"),
-    ("Les 3 réponses", "page_reponses", "personne 5", "reponses", "🎯"),
-    ("Prix des fruits", "page_prix_fruits", "personne 1", "fruits", "🍎"),
-    ("Prix des légumes", "page_prix_legumes", "personne 2", "legumes", "🥕"),
-    ("Mon panier (gros → rayon)", "page_panier", "personne 4", "panier", "🧺"),
-    ("Rappels", "page_rappels", "personne 5", "rappels", "⚠️"),
+    ("Accueil", None, "personne 5", "accueil", ":material/space_dashboard:"),
+    ("Les 3 réponses", "page_reponses", "personne 5", "reponses", ":material/insights:"),
+    ("Prix des fruits", "page_prix_fruits", "personne 1", "fruits", ":material/nutrition:"),
+    ("Prix des légumes", "page_prix_legumes", "personne 2", "legumes", ":material/eco:"),
+    ("Mon panier (gros → rayon)", "page_panier", "personne 4", "panier", ":material/shopping_basket:"),
+    ("Rappels", "page_rappels", "personne 5", "rappels", ":material/campaign:"),
 ]
 
 pages = []

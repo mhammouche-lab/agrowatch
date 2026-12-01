@@ -20,7 +20,7 @@ import streamlit as st
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from api import calculs  # noqa: E402
-from dashboard.theme import (TERRE_CUITE, appliquer_theme, en_tete, mise_en_forme,  # noqa: E402
+from dashboard.theme import (TERRE_CUITE, VERT, appliquer_theme, en_tete, mise_en_forme,  # noqa: E402
                              section, source)
 
 SOURCE = ("Source : RappelConso V2, DGCCRF, API data.economie.gouv.fr (Licence Ouverte 2.0). "
@@ -79,20 +79,18 @@ def afficher():
     section(2, "Nombre de rappels par mois")
     par_mois = pd.DataFrame({"mois": pd.PeriodIndex(list(stats["par_mois"].keys()), freq="M").to_timestamp(),
                              "rappels": list(stats["par_mois"].values())})
-    fig = px.bar(par_mois, x="mois", y="rappels", color_discrete_sequence=[TERRE_CUITE])
+    fig = px.bar(par_mois, x="mois", y="rappels", color_discrete_sequence=[VERT])
     fig.update_traces(hovertemplate="%{x|%m/%Y} : %{y} rappels<extra></extra>")
     st.plotly_chart(mise_en_forme(fig, hauteur=300), width="stretch", config={"displayModeBar": False})
 
     # --- 3. Motifs et risques ---
     section(3, "Pourquoi rappelle-t-on des fruits et légumes ?")
-    g, d = st.columns(2)
+    g, d = st.tabs(["Motifs les plus fréquents", "Risques les plus fréquents"])
     with g:
-        st.markdown("**Motifs les plus fréquents**")
         if stats["motifs"]:
             st.plotly_chart(barres(stats["motifs"], "motif"), width="stretch",
                             config={"displayModeBar": False})
     with d:
-        st.markdown("**Risques les plus fréquents**")
         if stats["risques"]:
             st.plotly_chart(barres(stats["risques"], "risque"), width="stretch",
                             config={"displayModeBar": False})
