@@ -39,7 +39,7 @@ Fichier : `data/clean/<nom>.csv`, produit par `nettoyer()`. Exemple complet : `d
 | origine | France | Une de : France, Import, inconnue (la Corse compte comme France) |
 | bio | True | True si « biologique » est dans le libellé |
 | conditionnement | vrac | vrac, sachet, filet, colis, sac, barquette, botte, cdt ou vide |
-| unite | kg | kg, pièce, botte, filet, barquette, bouquet, lot de 2 |
+| unite | kg | kg par défaut, sinon ce qui est écrit dans la parenthèse finale : pièce, botte, filet, barquette, bouquet, « lot de 4 » (pour « le cdt 4 »), « 5 fruits »… |
 | taxe | TTC | TTC ou HT |
 | prix_moyen | 1.80 | Prix tel qu'affiché |
 | prix_min / prix_max | 1.49 / 2.29 | Vide si absent, **jamais 0** |
@@ -74,3 +74,22 @@ La personne 5 adapte les noms exacts aux colonnes du fichier officiel, puis met 
 
 tomate, pomme de terre, oignon, carotte, courgette, poireau, pomme, poire, clémentine, fraise
 (jusqu'à 15 si les séries sont complètes).
+
+## 5. Base SQLite commune (`data/agrowatch.db`)
+
+Créée par `common/base.py` à partir des fichiers de `data/clean/` (on ne la modifie jamais à la main, on la recrée) :
+
+```
+python common/base.py
+```
+
+| Table | Contenu | Clé (une ligne unique) |
+|---|---|---|
+| `prix` | Toutes les lignes des tables propres (partie 2) : `gms_fruits.csv`, `gms_legumes.csv`, `bio_magasins.csv`, `rungis.csv` | `date_debut` + `code_marche` + `libelle_brut` |
+| `rappels` | `rappels.csv` (partie 3) | `lien_fiche` |
+| `chargements` | Quel fichier a été chargé, combien de lignes, quand | |
+
+- Mêmes colonnes que les CSV. `bio` est stocké en 0/1, les dates en texte `AAAA-MM-JJ`, une case vide reste vide (NULL).
+- Relancer le script ne crée pas de doublons : une ligne déjà présente est remplacée.
+- Un fichier absent est ignoré : chacun ajoute le sien dans `data/clean/` quand il est prêt, puis relance le script.
+- Pour lire les données : `from common.base import lire_prix` puis `lire_prix(produits=["pomme"], stade="Détail GMS", debut="2022-01-01", au_kg=True)`.

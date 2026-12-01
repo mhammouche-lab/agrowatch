@@ -1,0 +1,27 @@
+# Thème commun du dashboard AgroWatch : style « bulletin de marché »
+# (papier crème, titres à empattements, vert profond et terre cuite).
+# Les couleurs des graphiques Plotly sont dans dashboard/theme.py.
+
+[theme]
+base = "light"
+primaryColor = "#2F5D3A"            # vert feuille : boutons, curseurs, liens
+backgroundColor = "#F7F3EA"         # papier crème
+secondaryBackgroundColor = "#EDE6D6"
+textColor = "#2A2622"               # encre brun-noir
+borderColor = "#D8CFBC"
+showWidgetBorder = true
+baseRadius = "4px"
+buttonRadius = "4px"
+font = "sans-serif"
+headingFont = "serif"
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+linkColor = "#2F5D3A"
+redColor = "#B5562B"                # terre cuite : plus cher
+greenColor = "#4F7F52"              # sauge : moins cher
+showSidebarBorder = true
+
+[theme.sidebar]
+backgroundColor = "#EFE8D8"
+
+[browser]
+gatherUsageStats = false

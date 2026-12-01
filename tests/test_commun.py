@@ -7,12 +7,15 @@ Lancer depuis le dossier du projet :
 """
 
 import os
+import sqlite3
 import sys
+import tempfile
 
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from common.base import charger_prix, connecter, construire_base, lire_prix
 from common.nettoyage import decouper_libelle, nettoyer
 from common.scraper_rnm import COLONNES, lire_page
 
@@ -52,6 +55,35 @@ assert d["origine"] == "Import" and d["conditionnement"] == "sac"
 d = decouper_libelle("CLÉMENTINE Corse cal 1-2 vrac")
 assert d["produit"] == "clémentine" and d["origine"] == "France"
 
+# 3 bis. Libellés réels du marché 2503 (semaine du 16-11-2026)
+# Prix par lot ou par fruits : ce n'est pas un prix au kg
+d = decouper_libelle("POMME Golden France biologique cdt 4 (le cdt 4)")
+assert d["unite"] == "lot de 4" and d["conditionnement"] == "cdt", d
+d = decouper_libelle("BANANE hors Fr. biologique 5 fruits (les 5 fruits)")
+assert d["unite"] == "5 fruits" and d["origine"] == "Import", d
+# Une parenthèse qui n'est pas une unité ne change rien
+d = decouper_libelle("ANANAS standard (hors Victoria) (la pièce)")
+assert d["unite"] == "pièce" and d["produit"] == "ananas", d
+d = decouper_libelle("KIWI vert UE (hors Fr.) cdt 1kg")
+assert d["unite"] == "kg" and d["origine"] == "Import", d
+d = decouper_libelle("KIWI UE (hors Fr.) cdt 1kg")
+assert d["produit"] == "kiwi" and d["origine"] == "Import", d
+d = decouper_libelle("RAISIN blanc Chasselas AOC Moissac France barq.")
+assert d["produit"] == "raisin" and d["origine"] == "France", d
+# Provenances qui étaient "inconnue"
+for libelle in ("BANANE Afrique vrac", "BANANE Amérique vrac", "KIWI vert hors UE. vrac (la pièce)"):
+    assert decouper_libelle(libelle)["origine"] == "Import", libelle
+assert decouper_libelle("BANANE Afrique du Sud vrac")["provenance"] == "Afrique du Sud"
+# Libellés des magasins bio (3026/3027) : "Import" écrit en toutes lettres
+d = decouper_libelle("BANANE Import biologique (le kg)")
+assert d["origine"] == "Import" and d["unite"] == "kg" and d["produit"] == "banane", d
+d = decouper_libelle("ANANAS Import biologique vendu à la pièce (la pièce)")
+assert d["origine"] == "Import" and d["unite"] == "pièce", d
+d = decouper_libelle("NOIX AOP Grenoble sachet 500g")
+assert d["produit"] == "noix" and d["origine"] == "France" and d["conditionnement"] == "sachet", d
+d = decouper_libelle("RAISIN blanc Chasselas AOP Moissac France barq.")
+assert d["produit"] == "raisin" and d["conditionnement"] == "barquette", d
+
 # 4. Nettoyage complet : HT -> TTC, pas de prix au kg pour "la pièce" / "la botte"
 lignes = gms + rungis
 for l in lignes:
@@ -67,6 +99,36 @@ assert pd.isna(botte["prix_ttc_kg"])
 faux = pd.read_csv(os.path.join(os.path.dirname(DOSSIER), "data", "fake.csv"))
 attendu = list(propre.columns)
 assert list(faux.columns) == attendu, (list(faux.columns), attendu)
+
+# 6. Base SQLite : création, chargement sans doublons, lecture
+with tempfile.TemporaryDirectory() as dossier_tmp:
+    chemin_fake = os.path.join(os.path.dirname(DOSSIER), "data", "fake.csv")
+    chemin_db = os.path.join(dossier_tmp, "test.db")
+    con = connecter(chemin_db)
+    n = charger_prix(con, chemin_fake)
+    assert n == len(faux), (n, len(faux))
+    charger_prix(con, chemin_fake)   # deuxième chargement : aucune ligne en double
+    assert con.execute("SELECT COUNT(*) FROM prix").fetchone()[0] == len(faux)
+    # Une case vide du CSV reste vide (NULL) dans la base, jamais 0
+    vides_csv = int(faux["prix_ttc_kg"].isna().sum())
+    vides_db = con.execute("SELECT COUNT(*) FROM prix WHERE prix_ttc_kg IS NULL").fetchone()[0]
+    assert vides_db == vides_csv, (vides_db, vides_csv)
+    con.close()
+
+    relu = lire_prix(chemin=chemin_db)
+    assert len(relu) == len(faux) and list(relu.columns) == list(faux.columns)
+    assert relu["bio"].dtype == bool and str(relu["date_debut"].dtype).startswith("datetime64")
+    un_produit = faux["produit"].iloc[0]
+    assert set(lire_prix(produits=[un_produit], chemin=chemin_db)["produit"]) == {un_produit}
+    assert lire_prix(au_kg=True, chemin=chemin_db)["prix_ttc_kg"].notna().all()
+
+    # construire_base() : charge ce qui existe, ignore les fichiers absents
+    dossier_propre = os.path.join(dossier_tmp, "clean")
+    os.makedirs(dossier_propre)
+    faux.to_csv(os.path.join(dossier_propre, "gms_fruits.csv"), index=False)
+    bilan = construire_base(os.path.join(dossier_tmp, "b.db"), dossier_propre)
+    assert bilan.set_index("fichier").loc["gms_fruits.csv", "lignes chargées"] == len(faux)
+    assert bilan.set_index("fichier").loc["rungis.csv", "lignes chargées"] == "absent"
 
 print("Tous les tests passent.")
 print(propre[["date_debut", "stade", "produit", "origine", "bio", "unite", "taxe", "prix_moyen", "prix_ttc_kg"]])

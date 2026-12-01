@@ -45,7 +45,7 @@ propre = nettoyer(brut)
 propre.to_csv("data/clean/gms_legumes.csv", index=False)
 ```
 
-Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et mettez l'adresse mail du groupe dans `USER_AGENT` (en haut de `scraper_rnm.py`).
+Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et donnez votre adresse de contact au scraper (elle n'est pas écrite dans le code) : dans PowerShell, `$env:AGROWATCH_CONTACT = "votre.adresse@ecole.fr"` avant de lancer le script.
 
 ---
 
@@ -65,6 +65,8 @@ Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et mettez l'ad
 - `analyses/1_saisonnalite_fruits.ipynb` + `figures/heatmap_mois_fruits.png`
 - `dashboard/page_prix_fruits.py`
 - `data/agrowatch.db` et le script `common/base.py` qui la crée
+
+**Créer la base commune** (après avoir mis les CSV propres dans `data/clean/`) : `python common/base.py`. Détails dans `common/schema.md`, partie 5.
 
 ### Personne 2 : légumes en grande surface
 **Source :** RNM, Légumes France DETAIL GMS, marché **2502** (rnm.franceagrimer.fr/prix?M2502:MARCHE), € TTC/kg, chaque semaine depuis 2015.
@@ -136,6 +138,8 @@ df_filtre = afficher_filtres(df)   # affiche les filtres dans la barre latérale
 
 ## Calendrier de travail sur un mois
 
+Le [planning détaillé en PDF](docs/AgroWatch_Calendriers_de_travail.pdf) présente le calendrier principal et les cinq calendriers individuels. Les échéances ci-dessous sont comptées à partir du démarrage du projet.
+
 | Étape | Période prévue |
 |---|---|
 | Socle et architecture | Semaine 1 |
@@ -150,12 +154,24 @@ df_filtre = afficher_filtres(df)   # affiche les filtres dans la barre latérale
 
 | Échéance | Livrable attendu |
 |---|---|
-| Fin de semaine 1 | Scrapers testés, schéma SQLite, dashboard initial et échantillons propres |
-| Fin de semaine 2 | Historiques collectés et données normalisées |
-| Fin de semaine 3 | Analyses statistiques, visualisations et fonctionnalités intégrées |
-| Fin de semaine 4 | Automatisation, tests, corrections et soutenance |
+| Fin de semaine 1 | Scrapers testés, échantillons propres, schéma SQLite et première démo de la collecte RNM jusqu’à un graphique du dashboard |
+| Fin de semaine 2 | Historiques normalisés, couverture vérifiée et périmètre des analyses fixé |
+| Fin de semaine 3 | Analyses, graphiques et pages intégrés dans une version démontrable, avec un premier essai réussi de la mise à jour |
+| Fin de semaine 4 | Automatisation stabilisée, tests rejoués, corrections et soutenance |
 
 Une démonstration collective en fin de chaque semaine permet de repérer rapidement les incompatibilités entre les contributions.
+
+### Échéances et livrables par personne
+
+Tous les livrables du tableau sont attendus en fin de semaine. Les responsabilités et les noms de fichiers sont détaillés dans la section « Qui fait quoi ».
+
+| Responsable | Semaine 1 | Semaine 2 | Semaine 3 | Semaine 4 |
+|---|---|---|---|---|
+| Personne 1 · Fruits et SQLite | Échantillon fruits, schéma SQLite et première version de `common/base.py` | `gms_fruits.csv` et import des fichiers propres disponibles | Notebook de saisonnalité, carte thermique et page Prix fruits intégrée | Script de création vérifié, base reproductible et résultats prêts pour la soutenance |
+| Personne 2 · Légumes et automatisation | Échantillon légumes normalisé | `gms_legumes.csv` et première version de `update_weekly.py` | Notebook et graphiques d’évolution et de volatilité, page Prix légumes intégrée et première mise à jour réussie | Script hebdomadaire vérifié et procédure de relance documentée |
+| Personne 3 · Bio, filtres et sources | Échantillon bio et règles de filtrage convenues avec la personne 5 | `bio_magasins.csv` et périmètre des comparaisons bio et GMS fixé | Notebook bio, deux graphiques et `dashboard/filtres.py` intégré | Filtres validés, README et `docs/sources.md` à jour |
+| Personne 4 · Rungis, panier et conformité | Échantillon Rungis, test de rapprochement gros–rayon sur deux ou trois produits et preuves de conformité datées | `rungis.csv` et méthode de comparaison documentée | Notebook gros–rayon, graphiques sur les écarts et les origines, page Mon panier intégrée | Calculs du panier vérifiés et `docs/conformite.md` finalisé |
+| Personne 5 · Rappels, assemblage et démo | Dashboard initial et échantillon RappelConso | `rappels.csv` et `pricco.csv` si l’INRAE autorise son usage | Notebook, page Rappels et dashboard complet démontrable | Dashboard stabilisé, slides et scénario de démo préparés avec le groupe |
 
 ---
 
