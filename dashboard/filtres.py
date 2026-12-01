@@ -44,17 +44,20 @@ def filtrer(df, bio="Tous", origines=None):
     return df
 
 
-def afficher_filtres(df, cle="", dans_sidebar=True):
+def afficher_filtres(df, cle="", dans_sidebar=True, bio_defaut="Conventionnel"):
     """Affiche les deux filtres dans Streamlit et renvoie le DataFrame filtré.
 
-    cle : un petit texte différent par page (ex. "fruits") si une page
-          affiche les filtres deux fois, pour que Streamlit ne les confonde pas.
+    cle        : un petit texte différent par page (ex. "fruits"), pour que Streamlit
+                 ne confonde pas les filtres de deux pages.
+    bio_defaut : choix affiché à l'ouverture. "Conventionnel" par défaut, car mélanger bio
+                 et conventionnel fausse les prix moyens ; la page bio peut mettre "Tous".
     """
     import streamlit as st
 
     zone = st.sidebar if dans_sidebar else st
     zone.markdown("### Filtres")
-    bio = zone.radio("Mode de production", CHOIX_BIO, horizontal=True, key=f"filtre_bio_{cle}")
+    bio = zone.radio("Mode de production", CHOIX_BIO, index=CHOIX_BIO.index(bio_defaut),
+                     horizontal=True, key=f"filtre_bio_{cle}")
     origines_dispo = [o for o in ORIGINES if o in set(df["origine"].dropna())]
     origines = zone.multiselect("Origine", origines_dispo, default=origines_dispo,
                                 key=f"filtre_origine_{cle}")
@@ -73,5 +76,5 @@ if __name__ == "__main__":
     dossier = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     donnees = pd.read_csv(os.path.join(dossier, "data", "fake.csv"), parse_dates=["date_debut"])
     st.title("Démo des filtres bio et origine")
-    resultat = afficher_filtres(donnees)
+    resultat = afficher_filtres(donnees, bio_defaut="Tous")
     st.dataframe(resultat[["date_debut", "stade", "produit", "origine", "bio", "unite", "prix_ttc_kg"]])

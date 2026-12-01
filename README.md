@@ -45,7 +45,14 @@ propre = nettoyer(brut)
 propre.to_csv("data/clean/gms_legumes.csv", index=False)
 ```
 
-Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et donnez votre adresse de contact au scraper (elle n'est pas écrite dans le code) : dans PowerShell, `$env:AGROWATCH_CONTACT = "votre.adresse@ecole.fr"` avant de lancer le script.
+Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et donnez votre adresse de contact au scraper (elle n'est pas écrite dans le code), dans le terminal, avant de lancer le script :
+
+```bash
+export AGROWATCH_CONTACT="votre.adresse@ecole.fr"     # Mac / Linux
+$env:AGROWATCH_CONTACT = "votre.adresse@ecole.fr"     # Windows (PowerShell)
+```
+
+À refaire à chaque nouveau terminal.
 
 ---
 
@@ -101,8 +108,9 @@ Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et donnez votr
 **Utiliser les filtres bio et origine dans une page du dashboard :**
 ```python
 from dashboard.filtres import afficher_filtres
-df_filtre = afficher_filtres(df)   # affiche les filtres dans la barre latérale et renvoie le DataFrame filtré
+df_filtre = afficher_filtres(df, cle="fruits")   # filtres dans la barre latérale, renvoie le DataFrame filtré
 ```
+Par défaut le filtre bio est sur « Conventionnel », pour ne pas mélanger bio et conventionnel dans les prix moyens. Une page peut changer ça avec `bio_defaut="Tous"` ou `bio_defaut="Bio"`.
 
 ### Personne 4 : le prix de gros
 **Source :** RNM, MIN de Rungis, marché **123** (rnm.franceagrimer.fr/prix?M0123:MARCHE), € HT/kg, chaque jour depuis 2015 (un jour par semaine suffit) ; robots.txt (rnm.franceagrimer.fr/robots.txt) et mentions légales (rnm.franceagrimer.fr/rnm/infolegal.shtml).
@@ -181,7 +189,7 @@ Tous les livrables du tableau sont attendus en fin de semaine. Les responsabilit
 - **Le format des données ne change pas** sans prévenir tout le monde (voir `common/schema.md`).
 - **Un libellé mal découpé ?** On corrige dans `common/nettoyage.py`, puis on relance `python tests/test_commun.py`.
 - **Chaque graphique** utilise `common/style.py` et affiche la source.
-- **Les données ne vont pas sur GitHub** (voir `.gitignore`) : on les partage dans le dossier de l'école, avec la date dans le nom du fichier.
+- **Les données ne vont pas dans le code** (voir `.gitignore`) : on les partage dans une release GitHub (onglet *Releases* du dépôt, ex. `donnees-2026-11-29`), avec la date dans le nom du fichier.
 - **Une branche par personne**, et on fusionne dans `main` ensemble, pendant les jours en classe.
 - **Binômes :** personnes 1 + 2 (grande surface), personnes 3 + 4 (bio et gros). La personne 5 assemble le dashboard.
 

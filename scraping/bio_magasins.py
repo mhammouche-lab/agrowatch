@@ -5,6 +5,10 @@ Marchés RNM :
     3026 = Fruits magasins spécialisés bio   (€ TTC le kg, depuis mars 2022)
     3027 = Légumes magasins spécialisés bio  (€ TTC le kg, depuis mars 2022)
 
+Avant de lancer, donner son adresse de contact (voir README) :
+    export AGROWATCH_CONTACT="prenom.nom@ecole.fr"        # Mac / Linux
+    $env:AGROWATCH_CONTACT = "prenom.nom@ecole.fr"        # Windows (PowerShell)
+
 Lancer depuis le dossier du projet :
     python scraping/bio_magasins.py --test        # 3 semaines seulement, pour vérifier
     python scraping/bio_magasins.py               # tout l'historique (long : ~2 x 250 pages x 3 s)
@@ -27,7 +31,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from common.nettoyage import nettoyer
-from common.scraper_rnm import recuperer_historique
+from common.scraper_rnm import CONTACT, recuperer_historique
 
 MARCHES_BIO = {3026: "fruits", 3027: "légumes"}
 
@@ -81,6 +85,12 @@ def main():
     parser.add_argument("--debut", default=DEBUT, help="AAAA-MM-JJ, un lundi de préférence")
     parser.add_argument("--fin", default=dernier_lundi(), help="AAAA-MM-JJ")
     args = parser.parse_args()
+
+    if not CONTACT:
+        print("Adresse de contact manquante. Lancez d'abord, par exemple :\n"
+              '    export AGROWATCH_CONTACT="prenom.nom@ecole.fr"   (Mac)\n'
+              '    $env:AGROWATCH_CONTACT = "prenom.nom@ecole.fr"   (Windows)')
+        sys.exit(1)
 
     debut, fin = args.debut, args.fin
     if args.test:
