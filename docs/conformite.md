@@ -1,45 +1,57 @@
-# Conformité RNM et pilote Rungis — semaine 1
+# AgroWatch · rapport de la semaine 1 · personne 4
 
-## Vérifications au 29 novembre 2026
+**Vérification du 2 décembre 2026.** Pilote technique réalisé sur les pages officielles. Aucune paire strictement comparable n’a été constatée parmi les sept candidates. L’accord du professeur reste à obtenir. Rien n’a été publié à l’issue de cette revue.
 
-| Point | Résultat | Pièce disponible |
-|---|---|---|
-| Règles d’accès | Le groupe indique avoir observé le 25 novembre que seul `/catalogue?` était interdit. Le 29 novembre, le navigateur a affiché une page d’erreur FranceAgriMer avec le code incident « WAF N/A ». Le contenu actuel du fichier reste à confirmer. | [Compte rendu du groupe](../README.md) · [robots.txt du RNM](https://rnm.franceagrimer.fr/robots.txt) |
-| Réutilisation | Le texte officiel indexé indique que FranceAgriMer autorise la réutilisation, y compris commerciale, sous réserve de préserver l’intégrité des données et de citer précisément la source. L’ouverture directe des mentions légales a renvoyé un HTTP 403 lors de la vérification. | [Mentions légales RNM](https://rnm.franceagrimer.fr/rnm/infolegal.shtml) |
-| Échantillons HTML | Les commentaires des deux extraits indiquent une récupération le 25 novembre 2026. Ces extraits permettent de reproduire la lecture des cotations hors ligne. | [Rungis, marché 123](../tests/exemple_rungis.html) · [Légumes GMS, marché 2502](../tests/exemple_gms.html) |
-| Validation pédagogique | Demande préparée ci-dessous. Accord à consigner avec sa date et sa référence. | Réponse du professeur à joindre lorsqu’elle sera disponible. |
+## 1. Collecte, standard et résultats
 
-Le pilote utilise les extraits du dépôt. La collecte automatisée reste suspendue jusqu’à la vérification des règles d’accès. Quand les pages seront accessibles, archiver une copie datée du fichier robots.txt et des mentions légales avec leurs URL. Employer la mention « Source : FranceAgriMer – RNM » et conserver le marché, la date affichée et le libellé original.
+| Marché RNM | Date demandée | Date affichée par le RNM | Cotations propres |
+|---|---|---|---:|
+| Légumes France détail GMS, 2502 | 26/11/2026 | Semaine du 23/11/2026 | 70 |
+| MIN de Rungis, 123 | 25/11/2026 | Marché du 25/11/2026 | 248 |
 
-## Échantillon et rapprochement
+Les deux appels ont répondu HTTP 200. Le pilote conserve la date affichée, contrôle le marché, la taxe et l’unité de page, et rejette un retour hors semaine. Le parseur `common/scraper_rnm.py` et le nettoyage `common/nettoyage.py` produisent les CSV conformément à `common/schema.md`. Aucune modification dans `common/`. Le tableau d’analyse est un export séparé.
 
-Depuis la racine du dépôt, avec les dépendances de `requirements.txt` :
+Le premier rapprochement utilise la semaine, le produit, l’origine France/import et le statut bio. Seuls les prix TTC/kg positifs et les origines connues entrent dans la jointure. La provenance précise, la variété, le conditionnement et les libellés complets restent visibles. Une différence explicite exclut la paire. Sans identité suffisamment établie, le résultat est exploratoire. Les prix non exprimés au kilo sont exclus, sans convertir une botte en kilo par approximation.
 
-```bash
+| Produit | Paires candidates | Verdict |
+|---|---:|---|
+| Ail | 1 | Écartée : violet sec au gros, blanc sec au rayon. |
+| Carotte | 4 | Écartées : colis de 12 kg au gros, sachets ou vrac au rayon. |
+| Poireau | 2 | Exploratoires : Rungis indique « cat.I » sans forme ni emballage ; le rayon indique « entier » en vrac ou en botte de 1 kg. |
+
+Le poireau France conventionnel à Rungis passe de **1,90 € HT/kg à 2,00 € TTC/kg** selon la conversion du groupe. Les séries GMS correspondantes affichent 2,53 € TTC/kg en botte de 1 kg et 2,61 € TTC/kg en vrac. Ces prix illustrent le rapprochement ; aucun écart strict ni aucune marge commerciale n’est conclu. Six autres cotations éligibles n’avaient pas de partenaire sur l’autre marché.
+
+## 2. Vérifications et optimisation
+
+- Suite de tests de `common` et huit tests dédiés au pilote : OK. Contrôles sur les exports réels : ordre des colonnes, absence de doublons sur la clé commune, unités et décompte.
+- Démo Streamlit testée avec le nouvel export, le filtre des sept paires et l’ancien export non qualifié.
+- Un seul parsing HTML par page au lieu de deux. Sur les deux réponses archivées, le parsing seul est passé de **185,6 ms à 85,5 ms** en médiane (cinq séries de six), pour des résultats identiques. Le réseau, les pauses et l’écriture des fichiers ne sont pas inclus dans cette mesure.
+
+Depuis la racine du dépôt, dans l’environnement Python du projet :
+
+~~~text
 python -m tests.test_commun
-python -m analyses.4_echantillon_rungis
+python -m tests.test_pilote_rungis
+python -m analyses.4_echantillon_rungis --semaine 2026-11-23
 python -m streamlit run tests/demo_rungis.py
-```
+~~~
 
-Le pilote en ligne crée `data/clean/rungis_echantillon_rnm_AAAA-MM-JJ.csv` au format commun et `data/clean/rungis_rapprochement_s1_rnm_AAAA-MM-JJ.csv` pour la démo. La date dans le nom correspond à la collecte. La page Streamlit lit ces exports locaux.
+Les exports bruts et propres sont dans `data/raw/` et `data/clean/` avec le suffixe `2026-12-02_s2026-11-23`. Les réponses HTML des deux marchés sont dans `data/cache_html/pilote_2026-12-02_2026-11-23/`. Ces dossiers sont ignorés par Git.
 
-La cotation quotidienne de Rungis du 18 novembre et les cotations hebdomadaires GMS du 16 au 22 novembre 2026 appartiennent à la même semaine. Le premier filtre rapproche par semaine, produit, origine France/import et statut bio, sur les prix TTC au kg. En cas de rapprochement, relire les libellés pour vérifier la provenance, la variété, le calibre, la présentation et le conditionnement avant de calculer un écart.
+## 3. Conformité et suites
 
-| Produit | Gros à Rungis | Rayon GMS | Résultat |
-|---|---|---|---|
-| Ail | Violet sec, France, conventionnel, 7,91 €/kg TTC | Blanc sec, France, bio, 18,69 €/kg TTC | Variété et mode de production différents |
-| Carotte | U.E., conventionnelle, en sac, 0,74 €/kg TTC. Une cotation France est à la botte. | France, 1,80 €/kg TTC en conventionnel et 2,34 €/kg TTC en bio | Origine différente pour la cotation au kg. La botte est exclue du rapprochement. |
-| Poireau | France, conventionnel, 2,11 €/kg TTC après conversion de 2,00 €/kg HT | Aucune ligne dans l’extrait HTML GMS | Cotation GMS à rechercher sur la même semaine et caractéristiques à contrôler |
+- [robots.txt](https://rnm.franceagrimer.fr/robots.txt) : HTTP 200 le 2 décembre 2026, 20:34 UTC. La règle observée concernait `/catalogue?*`, pas `/prix`.
+- [Mentions légales FranceAgriMer – RNM](https://rnm.franceagrimer.fr/rnm/infolegal.shtml) : HTTP 200 à la même date. Les conditions publiées autorisent la réutilisation avec mention précise de la source et respect de l’intégrité des informations.
+- Copies locales datées et manifeste (URL, statut HTTP, heure UTC, empreinte SHA-256) : `data/cache_html/conformite_2026-12-02/`. Les captures HTML de `tests/` servent aux tests hors ligne, pas aux résultats du pilote.
+- Le pilote utilise le User-Agent du groupe, espace les requêtes de trois secondes et interrompt l’exécution sur une erreur HTTP. La collecte historique et sa fréquence restent hors périmètre de la semaine 1.
 
-Sur ces trois produits, les extraits HTML donnent zéro paire comparable. Comme contrôle du code, l’ajout de la ligne de poireau de `data/fake.csv` fait apparaître une paire candidate qui reste à vérifier sur les libellés. Pour poursuivre, rechercher en priorité le poireau France conventionnel dans un échantillon GMS plus complet. Lors du pilote en ligne, prendre un jour de marché par semaine sur deux ou trois semaines et consigner les dates demandées et les dates renvoyées.
-
-## Demande de validation à transmettre au professeur
+### Brouillon à transmettre au professeur, non envoyé
 
 > Bonjour,
 >
-> Pour le projet AgroWatch, je travaille sur les cotations de gros de Rungis et leur rapprochement avec les prix en grande surface. Notre premier test s’appuie sur les extraits RNM enregistrés par le groupe. Nous avons contrôlé la conversion HT vers TTC et filtré les cotations par semaine, unité, origine et mode de production.
+> J’ai terminé le pilote AgroWatch sur l’ail, la carotte et le poireau, à partir de deux pages officielles du RNM. Nous avons vérifié les dates, les unités et la conversion HT vers TTC. Sur sept paires candidates, cinq présentent une différence explicite et deux, pour le poireau, restent exploratoires.
 >
-> Pouvez-vous valider l’utilisation du RNM pour un pilote limité à deux ou trois semaines, après vérification et archivage du fichier robots.txt et des conditions de réutilisation ? Nous prévoyons une page Rungis par semaine, des requêtes espacées de trois secondes, un cache local et une attribution à FranceAgriMer – RNM.
+> Pouvez-vous valider l’usage du RNM pour la suite du projet, et nous dire si ces rapprochements exploratoires peuvent figurer dans le tableau de bord lorsqu’ils sont signalés clairement ? Nous avons archivé les règles d’accès et les mentions légales. Pour la suite, nous prévoyons des requêtes espacées, un cache local et une attribution à FranceAgriMer – RNM.
 >
 > Merci,
 > Nathan

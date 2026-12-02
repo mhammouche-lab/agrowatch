@@ -1,12 +1,12 @@
-"""Collecte les cotations RNM et teste le rapprochement de trois produits."""
+"""Pilote RNM : cotations réelles de trois produits, comparées au kg TTC."""
 
+import argparse
 import time
 from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
 import requests
-from bs4 import BeautifulSoup
 
 from common.nettoyage import nettoyer
 from common.scraper_rnm import COLONNES, PAUSE_SECONDES, URL_PRIX, USER_AGENT, lire_page
@@ -14,89 +14,126 @@ from common.scraper_rnm import COLONNES, PAUSE_SECONDES, URL_PRIX, USER_AGENT, l
 RACINE = Path(__file__).resolve().parents[1]
 PRODUITS = ("ail", "carotte", "poireau")
 CLES = ["semaine", "produit", "origine", "bio"]
+DETAILS = [
+    "date_debut", "libelle_brut", "provenance", "variete", "conditionnement",
+    "prix_ttc_kg",
+]
+MARCHES = {123: ("rungis", "HT"), 2502: ("gms", "TTC")}
+COMPARABLE = "comparable selon les libellés"
+EXPLORATOIRE = "exploratoire"
+NON_COMPARABLE = "non comparable"
 
 
-def charger_marche(session, code_marche, date_recuperation, date_demandee=None):
-    """Lit la cotation courante ou envoie une date au formulaire RNM."""
+def charger_marche(session, code, jour_collecte, date_demandee=None):
+    """GET pour la dernière page, POST pour une date ; Beautiful Soup est dans lire_page."""
     if date_demandee is None:
-        url = f"{URL_PRIX}?M{code_marche:04d}:MARCHE"
-        reponse = session.get(url, timeout=30)
+        reponse = session.get(f"{URL_PRIX}?M{code:04d}:MARCHE", timeout=30)
     else:
-        url = URL_PRIX
-        formulaire = {"MARCHE": code_marche, "DATE": date_demandee}
-        reponse = session.post(url, data=formulaire, timeout=30)
+        reponse = session.post(URL_PRIX, data={"MARCHE": code, "DATE": date_demandee}, timeout=30)
     reponse.raise_for_status()
-
-    # Le sélecteur repère la première cellule d'en-tête des cotations.
-    page = BeautifulSoup(reponse.content, "html.parser")
-    entete = page.select_one("th.thcot")
-    if entete is None:
-        raise ValueError(f"En-tête de cotation absent sur {url}")
-    print(f"Marché {code_marche} | HTTP {reponse.status_code} | {entete.get_text(' ', strip=True)}")
-
-    # Le parseur commun lit le détail des lignes et la date affichée par le RNM.
-    lignes = lire_page(reponse.content, code_marche)
-    if not lignes or any(ligne["date_debut"] is None for ligne in lignes):
-        raise ValueError(f"Aucune cotation exploitable ou date illisible sur {url}")
-
-    cotations = pd.DataFrame(lignes, columns=COLONNES)
-    cotations["date_demandee"] = date_demandee
-    cotations["date_recuperation"] = date_recuperation
-    return nettoyer(cotations)
+    # Le RNM et le scraper commun utilisent UTF-8. Ne pas deviner le codage page par page.
+    html = reponse.content.decode("utf-8-sig")
+    brut = pd.DataFrame(lire_page(html, code), columns=COLONNES)
+    marche, taxe = MARCHES[code]
+    if (brut.empty or brut["date_debut"].isna().any() or brut["date_debut"].nunique() != 1
+            or not brut["marche"].str.contains(marche, case=False, regex=False).all()
+            or not brut["taxe"].eq(taxe).all() or not brut["unite_page"].eq("kg").all()):
+        raise ValueError(f"Marché {code} : page inattendue (marché, date, taxe ou unité).")
+    brut["date_demandee"] = date_demandee
+    brut["date_recuperation"] = jour_collecte
+    print(f"Marché {code} | HTTP {reponse.status_code} | date demandée : "
+          f"{date_demandee or 'dernière disponible'} | date RNM : {brut['date_debut'].iloc[0]}")
+    return brut, reponse.content
 
 
 def preparer_candidats(cotations):
-    """Retient les lignes au kg avec un prix TTC et une origine renseignés."""
     eligibles = cotations.loc[
         cotations["produit"].isin(PRODUITS)
         & cotations["unite"].eq("kg")
-        & cotations["prix_ttc_kg"].notna()
+        & cotations["prix_ttc_kg"].gt(0)
         & cotations["origine"].isin(["France", "Import"])
-    ].copy()
-    # W-SUN signifie que la semaine se termine le dimanche et commence le lundi.
-    eligibles["semaine"] = eligibles["date_debut"].dt.to_period("W-SUN").dt.start_time
-    return eligibles[CLES + ["date_debut", "libelle_brut", "prix_ttc_kg"]]
+    ]
+    return eligibles[DETAILS + CLES[1:]].assign(
+        semaine=eligibles["date_debut"].dt.to_period("W-SUN").dt.start_time
+    )
+
+
+def qualifier(paire):
+    """Écarte les divergences explicites ; ne déduit rien d'une mention absente."""
+    if paire.presence != "both":
+        return ("gros seul" if paire.presence == "left_only" else "rayon seul",
+                "aucune cotation éligible de l’autre côté")
+    for champ in ("provenance", "variete", "conditionnement"):
+        gros = getattr(paire, f"{champ}_gros")
+        rayon = getattr(paire, f"{champ}_rayon")
+        if gros and rayon and gros.casefold() != rayon.casefold():
+            return NON_COMPARABLE, f"{champ} différent"
+    if (paire.provenance_gros and (paire.variete_gros or paire.conditionnement_gros)
+            and " ".join(paire.libelle_brut_gros.casefold().split())
+            == " ".join(paire.libelle_brut_rayon.casefold().split())):
+        return COMPARABLE, "même libellé et caractéristiques explicites"
+    return EXPLORATOIRE, "identité du produit insuffisamment établie par les libellés"
+
+
+def rapprocher(rungis, gms):
+    bilan = preparer_candidats(rungis).merge(
+        preparer_candidats(gms), on=CLES, how="outer", suffixes=("_gros", "_rayon"),
+        indicator="presence",
+    )
+    decisions = [qualifier(paire) for paire in bilan.itertuples(index=False)]
+    bilan[["statut", "motif"]] = pd.DataFrame(decisions, index=bilan.index, columns=["statut", "motif"])
+    return bilan.drop(columns="presence")
 
 
 def main():
-    date_recuperation = date.today().isoformat()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--semaine", type=date.fromisoformat, metavar="AAAA-MM-JJ",
+                        help="Lundi de la semaine RNM ; sans argument, dernière semaine GMS.")
+    args = parser.parse_args()
+    if args.semaine and args.semaine.weekday() != 0:
+        parser.error("--semaine doit être un lundi")
+    collecte = date.today().isoformat()
     with requests.Session() as session:
         session.headers.update({"User-Agent": USER_AGENT})
-        gms = charger_marche(session, 2502, date_recuperation)
-        lundi_gms = gms["date_debut"].iloc[0].to_period("W-SUN").start_time
-        mercredi = lundi_gms + timedelta(days=2)
+        demande_gms = args.semaine + timedelta(days=3) if args.semaine else None
+        brut_gms, html_gms = charger_marche(
+            session, 2502, collecte, demande_gms.strftime("%d-%m-%y") if demande_gms else None
+        )
+        lundi = date.fromisoformat(brut_gms["date_debut"].iloc[0])
+        if lundi.weekday() != 0 or (args.semaine and lundi != args.semaine):
+            raise ValueError(f"RNM : début de semaine GMS inattendu : {lundi}.")
+        mercredi = lundi + timedelta(days=2)
         time.sleep(PAUSE_SECONDES)
-        rungis = charger_marche(session, 123, date_recuperation, mercredi.strftime("%d-%m-%y"))
+        brut_rungis, html_rungis = charger_marche(session, 123, collecte, mercredi.strftime("%d-%m-%y"))
+    date_rungis = date.fromisoformat(brut_rungis["date_debut"].iloc[0])
+    if not lundi <= date_rungis < lundi + timedelta(days=7):
+        raise ValueError(f"RNM : date Rungis {date_rungis} hors de la semaine GMS {lundi}.")
+    if date_rungis != mercredi:
+        print(f"Rungis a renvoyé le {date_rungis} au lieu du {mercredi} ; date affichée conservée.")
 
-    date_rungis = rungis["date_debut"].iloc[0]
-    if date_rungis.to_period("W-SUN").start_time != lundi_gms:
-        raise ValueError(f"Rungis a renvoyé le {date_rungis:%d/%m/%Y}, hors de la semaine GMS.")
-
-    colonnes = ["date_debut", "libelle_brut", "unite", "taxe", "prix_moyen", "prix_ttc_kg"]
-    for marche, cotations in [("Rungis (gros)", rungis), ("GMS (rayon)", gms)]:
-        extrait = cotations.loc[cotations["produit"].isin(PRODUITS), colonnes]
-        print(f"\n{marche}")
-        print(extrait.to_string(index=False))
-
-    # Une jointure externe garde aussi les lignes présentes sur un seul marché.
-    bilan = preparer_candidats(rungis).merge(
-        preparer_candidats(gms), on=CLES, how="outer",
-        suffixes=("_gros", "_rayon"), indicator=True,
-    )
-    bilan["statut"] = bilan.pop("_merge").map({
-        "left_only": "gros seul",
-        "right_only": "rayon seul",
-        "both": "candidat à vérifier sur les libellés",
-    })
-    for produit in PRODUITS:
-        paires = bilan.loc[bilan["produit"].eq(produit), "statut"]
-        nombre = paires.eq("candidat à vérifier sur les libellés").sum()
-        print(f"{produit} : {nombre} paire(s) candidate(s)")
-
-    dossier = RACINE / "data" / "clean"
+    rungis, gms = nettoyer(brut_rungis), nettoyer(brut_gms)
+    bilan = rapprocher(rungis, gms)
+    identifiant = f"{collecte}_s{lundi}"
+    exports = {
+        f"data/raw/rungis_echantillon_rnm_{identifiant}.csv": brut_rungis,
+        f"data/raw/gms_echantillon_rnm_{identifiant}.csv": brut_gms,
+        f"data/clean/rungis_echantillon_rnm_{identifiant}.csv": rungis,
+        f"data/clean/gms_echantillon_rnm_{identifiant}.csv": gms,
+        f"data/clean/rungis_rapprochement_s1_rnm_{identifiant}.csv": bilan,
+    }
+    for nom, table in exports.items():
+        chemin = RACINE / nom
+        chemin.parent.mkdir(parents=True, exist_ok=True)
+        table.to_csv(chemin, index=False)
+    dossier = RACINE / "data" / "cache_html" / f"pilote_{collecte}_{lundi}"
     dossier.mkdir(parents=True, exist_ok=True)
-    rungis.to_csv(dossier / f"rungis_echantillon_rnm_{date_recuperation}.csv", index=False)
-    bilan.to_csv(dossier / f"rungis_rapprochement_s1_rnm_{date_recuperation}.csv", index=False)
+    for code, html in ((123, html_rungis), (2502, html_gms)):
+        (dossier / f"{code}.html").write_bytes(html)
+    print(f"Rungis : {len(rungis)} cotations propres | GMS : {len(gms)}")
+    if bilan.empty:
+        print("Aucune cotation éligible sur les produits cibles.")
+    else:
+        print(bilan.groupby(["produit", "statut"]).size().unstack(fill_value=0).to_string())
 
 
 if __name__ == "__main__":
