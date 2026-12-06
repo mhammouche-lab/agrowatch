@@ -52,16 +52,26 @@ def main():
 
     brut = recuperer_historique(CODE_MARCHE, debut, fin.isoformat())
 
-    # La semaine en cours n'est souvent pas encore publiée : le site renvoie alors la
-    # semaine d'avant, et le scraper la garde dans le cache sous la nouvelle date.
-    # On efface ces pages pour qu'elles soient redemandées la prochaine fois.
+    # Quand une semaine n'a pas de prix, le site renvoie sans prévenir une semaine plus ancienne.
+    # - Semaine récente (moins de 15 jours) : elle n'est pas encore publiée. Le scraper a gardé la
+    #   vieille page dans le cache sous la nouvelle date : on l'efface pour la redemander plus tard.
+    # - Semaine ancienne : c'est un trou de l'historique (Covid en 2020, semaine de Noël). Elle ne
+    #   viendra jamais, on garde la page en cache pour ne pas la retélécharger. Les lignes en double
+    #   qu'elle apporte sont retirées par nettoyer() (même clé date_debut + marché + libellé).
     semaines = [date.fromisoformat(debut) + timedelta(weeks=i)
                 for i in range((fin - date.fromisoformat(debut)).days // 7 + 1)]
+    trous = []
     for jour in pages_pas_encore_publiees(brut, semaines):
+        if (fin - jour).days >= 15:
+            trous.append(jour)
+            continue
         fichier_cache = os.path.join(DOSSIER_CACHE, f"{CODE_MARCHE}_{jour.strftime('%d-%m-%y')}.html")
         if os.path.exists(fichier_cache):
             os.remove(fichier_cache)
-            print(f"Semaine du {jour} pas encore publiée : page retirée du cache")
+            print(f"Semaine du {jour} pas encore publiée : page retirée du cache, à redemander plus tard")
+    if trous:
+        print(f"Semaines sans prix dans l'historique (Covid, Noël...) : {len(trous)}, "
+              f"par exemple {', '.join(str(j) for j in trous[:3])}")
 
     if brut.empty:
         print("Aucun prix récupéré : vérifier la connexion ou le code du marché.")

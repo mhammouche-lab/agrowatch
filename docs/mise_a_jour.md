@@ -39,8 +39,9 @@ Le script peut être relancé autant de fois qu'on veut : une semaine déjà pr�
 
 ## Le lancer tout seul chaque semaine
 
-Le mardi 01/12/2026, la semaine du 30/11 n'était pas encore publiée : on lance donc le **jeudi matin**.
-Si la semaine n'est toujours pas là, elle sera prise la fois suivante.
+Une semaine (du lundi au dimanche) n'est publiée qu'une fois finie : le dimanche 06/12/2026, la semaine du 30/11
+n'était pas encore là, alors que le mardi 01/12 la semaine du 23/11 l'était déjà. On lance donc le **jeudi matin** :
+la semaine qui vient de finir a eu le temps d'être publiée. Si elle n'est toujours pas là, elle sera prise la fois suivante.
 Le script trouve tout seul le dossier du projet, il n'y a rien à changer dans les commandes à part les chemins.
 
 ### Windows (Planificateur de tâches)
