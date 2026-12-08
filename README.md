@@ -14,7 +14,7 @@ Source principale : FranceAgriMer - RNM (rnm.franceagrimer.fr), réutilisation a
 git clone <adresse du dépôt>
 cd agrowatch
 pip install -r requirements.txt
-python tests/test_commun.py      # doit afficher "Tous les tests passent."
+python -m tests.test_commun      # doit afficher "Tous les tests passent."
 ```
 
 Puis chacun crée sa branche : `git checkout -b personne-1` (ou 2, 3, 4, 5).
@@ -187,7 +187,7 @@ Tous les livrables du tableau sont attendus en fin de semaine. Les responsabilit
 
 - **Chacun ne modifie que ses propres fichiers.** Les fichiers de `common/` ne changent qu'après accord du groupe.
 - **Le format des données ne change pas** sans prévenir tout le monde (voir `common/schema.md`).
-- **Un libellé mal découpé ?** On corrige dans `common/nettoyage.py`, puis on relance `python tests/test_commun.py`.
+- **Un libellé mal découpé ?** On corrige dans `common/nettoyage.py`, puis on relance `python -m tests.test_commun`.
 - **Chaque graphique** utilise `common/style.py` et affiche la source.
 - **Les données ne vont pas dans le code** (voir `.gitignore`) : on les partage dans une release GitHub (onglet *Releases* du dépôt, ex. `donnees-2026-11-29`), avec la date dans le nom du fichier.
 - **Une branche par personne**, et on fusionne dans `main` ensemble, pendant les jours en classe.

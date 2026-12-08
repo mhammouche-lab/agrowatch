@@ -2,7 +2,7 @@
 Personne 1 : collecte de l'historique des prix des fruits en grande surface (marché 2503).
 
 Lancer depuis le dossier du projet :
-    python scripts/collecte_gms_fruits.py
+    python -m scripts.collecte_gms_fruits
 
 Environ 620 pages (une par semaine depuis janvier 2015), 3 secondes de pause entre
 chaque page : compter 40 minutes environ. Si le script s'arrête, il suffit de le
@@ -14,10 +14,7 @@ Fichiers créés (jamais envoyés sur GitHub, voir .gitignore) :
 """
 
 import os
-import sys
 from datetime import date
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from common.nettoyage import nettoyer
 from common.scraper_rnm import recuperer_historique
