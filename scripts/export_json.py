@@ -32,6 +32,9 @@ CATEGORIES = {
     "flowers": {122},
 }
 
+# Marchés où tout est bio, même si le libellé ne dit pas « biologique »
+MARCHES_BIO = {3026, 3027, 3028, 3029, 3002, 201, 513, 26}
+
 
 def categorie(code_marche):
     for nom, codes in CATEGORIES.items():
@@ -81,7 +84,7 @@ def preparer(brut):
             "unit": ligne["unite"],
             "tax": ou_rien(ligne["taxe"]),
             "price_per_kg": ou_rien(ligne["prix_ttc_kg"]),
-            "is_organic": bool(ligne["bio"]),
+            "is_organic": bool(ligne["bio"]) or code in MARCHES_BIO,
             "origin": ligne["origine"],
             "origin_detail": ou_rien(ligne["provenance"]),
             "packaging": ou_rien(ligne["conditionnement"]),
