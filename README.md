@@ -36,7 +36,8 @@ Rappels de produits : API publique RappelConso.
 | Les données | [Releases](https://github.com/mhammouche-lab/agrowatch/releases), pas dans le code |
 | La création du JSON | [scripts/export_json.py](scripts/export_json.py) |
 | La base de données SQLite | [common/base.py](common/base.py) |
-| Les scripts de collecte | [scripts/](scripts) |
+| La collecte, marché par marché | [scripts/collecter.py](scripts/collecter.py) |
+| La vérification des données | [scripts/verifier.py](scripts/verifier.py) |
 | L'analyse des fruits | [Notebook](analyses/1_saisonnalite_fruits.ipynb) et [graphique](figures/heatmap_mois_fruits.png) |
 | L'analyse des légumes | Branche personne-2 : [notebook](https://github.com/mhammouche-lab/agrowatch/blob/personne-2/analyses/2_evolution_volatilite.ipynb) |
 | L'analyse du bio (en cours) | Branche personne-3 : [notebook](https://github.com/mhammouche-lab/agrowatch/blob/personne-3/analyses/3_bio.ipynb) |
@@ -130,6 +131,8 @@ $env:AGROWATCH_CONTACT = "votre.adresse@ecole.fr"     # Windows (PowerShell)
 ---
 
 ## Qui fait quoi
+
+**Les consignes étape par étape :** [pour tous](docs/personnes/README.md) · [personne 1](docs/personnes/personne-1.md) · [personne 2](docs/personnes/personne-2.md) · [personne 3](docs/personnes/personne-3.md) · [personne 4](docs/personnes/personne-4.md) · [personne 5](docs/personnes/personne-5.md)
 
 ### Personne 1 : fruits et viande en grande surface
 **Source :** RNM, Fruits France DETAIL GMS, marché **2503** (rnm.franceagrimer.fr/prix?M2503:MARCHE), € TTC/kg, chaque semaine depuis 2015. **En plus :** viande en grande surface **2501** ; grossistes œufs **1458**, fleurs **122**, produits laitiers **155** et **3017**.

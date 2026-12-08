@@ -1,8 +1,9 @@
 """
-Personne 1 : collecte de la viande en grande surface et des grossistes (œufs, produits laitiers, fleurs).
+Collecte d'un fichier de prix, pour tout le monde : même méthode, mêmes noms, même format.
 
-Lancer depuis le dossier du projet :
-    python -m scripts.collecte_personne1
+Lancer depuis le dossier du projet, avec le nom du fichier à créer (liste dans FICHIERS, plus bas) :
+    python -m scripts.collecter gms_poisson --test    # 3 dates seulement, pour vérifier
+    python -m scripts.collecter gms_poisson           # tout l'historique
 
 Au lieu de deviner les dates, on demande d'abord au site la liste de toutes les dates du marché
 (le lien « toutes les dates du marché »). Puis on en garde une par semaine, ou une par mois
@@ -14,6 +15,7 @@ Fichiers créés (jamais envoyés sur GitHub) :
     data/clean/<nom>.csv       tableau propre (format de common/schema.md)
 """
 
+import argparse
 import os
 import re
 import time
@@ -24,15 +26,29 @@ import requests
 
 from common.nettoyage import nettoyer
 from common.scraper_rnm import COLONNES, PAUSE_SECONDES, URL_PRIX, recuperer_semaine, session
+from scripts.export_json import MARCHES_BIO
 
 DEBUT = date(2015, 1, 1)
 
 # Nom du fichier -> marchés qu'il contient
 FICHIERS = {
-    "gms_viande": [2501],
-    "grossistes_oeufs_laitiers_fleurs": [1458, 122, 155, 3017],
+    # Détail
+    "gms_fruits": [2503],                                       # personne 1
+    "gms_viande": [2501],                                       # personne 1
+    "gms_legumes": [2502],                                      # personne 2
+    "bio_magasins": [3026, 3027, 3028, 3029],                   # personne 3
+    "gms_lait_oeufs": [2504],                                   # personne 3
+    "gms_poisson": [2500],                                      # personne 5
+    # Grossistes
+    "grossistes_oeufs_laitiers_fleurs": [1458, 122, 155, 3017],  # personne 1
+    "rungis_viande": [153, 156, 157, 158, 159, 162, 168],       # personne 2
+    "rungis_poisson": [121, 502, 503, 504, 505],                # personne 2
+    "rungis": [123],                                            # personne 4
+    "grossistes_fruits_legumes": [95, 97, 108, 30, 71, 52, 110, 31, 27, 66,
+                                  3002, 201, 513, 26],          # personne 4
 }
 MARCHES_MENSUELS = {155, 3017}
+CLE = ["date_debut", "code_marche", "libelle_brut"]  # une ligne de prix unique
 
 
 def lister_dates(code_marche):
@@ -65,9 +81,11 @@ def bonne_page(lignes, jour, mensuel):
     return affichee.isocalendar()[:2] == jour.isocalendar()[:2]
 
 
-def collecter(code_marche):
+def collecter(code_marche, test=False):
     mensuel = code_marche in MARCHES_MENSUELS
     jours = choisir_dates([d for d in lister_dates(code_marche) if d >= DEBUT], mensuel)
+    if test:
+        jours = jours[-3:]
     print(f"Marché {code_marche} : {len(jours)} dates à récupérer")
     toutes_les_lignes, problemes = [], []
     for numero, jour in enumerate(jours, start=1):
@@ -90,14 +108,28 @@ def collecter(code_marche):
     return pd.DataFrame(toutes_les_lignes, columns=COLONNES)
 
 
+def nettoyer_marches(brut):
+    """nettoyer() commun, et bio = True dans les marchés où tout est bio."""
+    propre = nettoyer(brut)
+    propre.loc[propre["code_marche"].isin(MARCHES_BIO), "bio"] = True
+    return propre
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Collecte d'un fichier de prix du RNM")
+    parser.add_argument("nom", choices=sorted(FICHIERS), help="le fichier à créer")
+    parser.add_argument("--test", action="store_true", help="seulement les 3 dernières dates de chaque marché")
+    args = parser.parse_args()
+
     os.makedirs("data/raw", exist_ok=True)
     os.makedirs("data/clean", exist_ok=True)
-    for nom, codes in FICHIERS.items():
-        brut = pd.concat([collecter(code) for code in codes], ignore_index=True)
-        brut = brut.drop_duplicates(subset=["date_debut", "code_marche", "libelle_brut"])
-        brut.to_csv(f"data/raw/{nom}_brut.csv", index=False, encoding="utf-8")
-        propre = nettoyer(brut)
-        propre.to_csv(f"data/clean/{nom}.csv", index=False, encoding="utf-8")
-        print(f"{nom} : {len(propre)} prix, du {propre['date_debut'].min().date()} "
-              f"au {propre['date_debut'].max().date()}\n")
+    suffixe = "_test" if args.test else ""
+    brut = pd.concat([collecter(code, args.test) for code in FICHIERS[args.nom]], ignore_index=True)
+    brut = brut.drop_duplicates(subset=CLE)
+    if brut.empty:
+        raise SystemExit("Aucun prix récupéré.")
+    brut.to_csv(f"data/raw/{args.nom}_brut{suffixe}.csv", index=False, encoding="utf-8")
+    propre = nettoyer_marches(brut)
+    propre.to_csv(f"data/clean/{args.nom}{suffixe}.csv", index=False, encoding="utf-8")
+    print(f"{args.nom} : {len(propre)} prix, du {propre['date_debut'].min().date()} "
+          f"au {propre['date_debut'].max().date()}")
