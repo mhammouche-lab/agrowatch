@@ -177,7 +177,7 @@ Tous les livrables du tableau sont attendus en fin de semaine. Les responsabilit
 - **Le format des données ne change pas** sans prévenir tout le monde (voir `common/schema.md`).
 - **Un libellé mal découpé ?** On corrige dans `common/nettoyage.py`, puis on relance `python tests/test_commun.py`.
 - **Chaque graphique** utilise `common/style.py` et affiche la source.
-- **Les données ne vont pas sur GitHub** (voir `.gitignore`) : on les partage dans les [Releases](https://github.com/mhammouche-lab/agrowatch/releases).
+- **Les données ne vont pas sur GitHub** (voir `.gitignore`) : on les partage dans le dossier de l'école, avec la date dans le nom du fichier.
 - **Une branche par personne**, et on fusionne dans `main` ensemble, pendant les jours en classe.
 - **Binômes :** personnes 1 + 2 (grande surface), personnes 3 + 4 (bio et gros). La personne 5 assemble le dashboard.
 
