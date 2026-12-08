@@ -57,7 +57,13 @@ def lister_dates(code_marche):
     reponse.raise_for_status()
     time.sleep(PAUSE_SECONDES)
     textes = re.findall(r">\s*(\d{2}-\d{2}-\d{2})\s*<", reponse.text)
-    return sorted({datetime.strptime(t, "%d-%m-%y").date() for t in textes})
+    dates = set()
+    for texte in textes:
+        try:
+            dates.add(datetime.strptime(texte, "%d-%m-%y").date())
+        except ValueError:
+            pass  # le site contient quelques dates impossibles, par exemple 10-20-00 pour Rungis
+    return sorted(dates)
 
 
 def choisir_dates(dates, mensuel):
