@@ -51,6 +51,8 @@ Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et donnez votr
 
 ## Qui fait quoi
 
+> **Nouveau (8 décembre 2026) :** la répartition et les consignes ont changé, voir [docs/nouvelles_consignes.md](docs/nouvelles_consignes.md).
+
 ### Personne 1 : fruits en grande surface
 **Source :** RNM, Fruits France DETAIL GMS, marché **2503** (rnm.franceagrimer.fr/prix?M2503:MARCHE), € TTC/kg, chaque semaine depuis 2015.
 
