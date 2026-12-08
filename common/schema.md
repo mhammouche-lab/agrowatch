@@ -14,7 +14,7 @@ Fichier : `data/raw/<nom>.csv`, produit par `recuperer_historique()`.
 | marche | Légumes France DETAIL GMS | Titre de la page |
 | stade | Détail GMS | Selon le code du marché |
 | taxe | TTC | En-tête du tableau (TTC ou HT) |
-| unite_page | kg | En-tête du tableau |
+| unite_page | kg | En-tête du tableau : kg, « 100 pièces » (œufs Rungis), « 10 tiges » (fleurs)… |
 | libelle_brut | CAROTTE France lavée vrac | Première cellule de la ligne |
 | prix_moyen | 1.80 | Cellule « Prix moyen » |
 | variation | -0.07 | Cellule « varia. » (texte, peut valoir « = ») |
@@ -39,16 +39,19 @@ Fichier : `data/clean/<nom>.csv`, produit par `nettoyer()`. Exemple complet : `d
 | origine | France | Une de : France, Import, inconnue (la Corse compte comme France) |
 | bio | True | True si « biologique » est dans le libellé |
 | conditionnement | vrac | vrac, sachet, filet, colis, sac, barquette, botte, cdt ou vide |
-| unite | kg | kg par défaut, sinon ce qui est écrit dans la parenthèse finale : pièce, botte, filet, barquette, bouquet, « lot de 4 » (pour « le cdt 4 »), « 5 fruits »… |
+| unite | kg | L'unité de l'en-tête du tableau (kg le plus souvent), sinon ce qui est écrit dans la parenthèse finale : pièce, botte, filet, barquette, bouquet, « lot de 4 » (pour « le cdt 4 »), « 5 fruits »… |
 | taxe | TTC | TTC ou HT |
 | prix_moyen | 1.80 | Prix tel qu'affiché |
 | prix_min / prix_max | 1.49 / 2.29 | Vide si absent, **jamais 0** |
-| prix_ttc_kg | 1.80 | Prix TTC au kg (HT × 1,055). **Vide si l'unité n'est pas le kg** |
+| prix_ttc_kg | 1.80 | Prix TTC au kg (HT × 1,055 ; HT × 1,10 pour les fleurs). **Vide si l'unité n'est pas le kg** |
 | libelle_brut | CAROTTE France lavée vrac | On le garde toujours pour vérifier |
 | source | FranceAgriMer - RNM | |
 | date_recuperation | 2026-11-25 | |
 
 **Pour comparer des prix, on utilise toujours `prix_ttc_kg`.**
+
+Pages mensuelles (Rungis beurre-fromage 155, restauration collective 3017) : `date_debut` est le 1er du mois.
+Les lignes d'indice (« PORC I.M.R.2003 (indice) ») ne sont pas des prix : `nettoyer()` les retire.
 
 ## 3. Table des rappels
 
