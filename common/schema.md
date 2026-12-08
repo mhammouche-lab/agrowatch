@@ -88,7 +88,7 @@ python common/base.py
 
 | Table | Contenu | Clé (une ligne unique) |
 |---|---|---|
-| `prix` | Toutes les lignes des tables propres (partie 2) : `gms_fruits.csv`, `gms_legumes.csv`, `bio_magasins.csv`, `rungis.csv` | `date_debut` + `code_marche` + `libelle_brut` |
+| `prix` | Toutes les lignes des tables propres (partie 2) : `gms_fruits.csv`, `gms_legumes.csv`, `bio_magasins.csv`, `rungis.csv`… (liste complète : `FICHIERS_PRIX` dans `common/base.py`) | `date_debut` + `code_marche` + `libelle_brut` |
 | `rappels` | `rappels.csv` (partie 3) | `lien_fiche` |
 | `chargements` | Quel fichier a été chargé, combien de lignes, quand | |
 
