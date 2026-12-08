@@ -10,8 +10,16 @@ depuis la dernière collecte, puis reconstruit la base `data/agrowatch.db`.
    - `python scripts/collecte_gms_legumes.py` → `data/clean/gms_legumes.csv` (personne 2)
    - `python scraping/bio_magasins.py` → `data/clean/bio_magasins.csv` (personne 3)
    - la collecte Rungis → `data/clean/rungis.csv` (personne 4)
+   - depuis les nouvelles consignes (08/12/2026), les autres fichiers de `SOURCES` dans `update_weekly.py` :
+     viande, poisson, lait-œufs en grande surface, bio, grossistes des autres villes, Rungis viande
+     et poisson (`python scripts/collecte_grossistes_rungis.py`, personne 2), œufs, produits laitiers et fleurs.
+     Si votre fichier a un autre nom, corrigez-le dans `SOURCES`.
 2. Les fichiers sont réunis sur **un seul ordinateur**, celui qui fera tourner la mise à jour.
    Un fichier absent est simplement ignoré.
+
+Cas particuliers gérés par le script : les marchés mensuels (155, 3017), dont une page est bonne si elle
+est du mois demandé, et les marchés publiés tous les 15 jours (produits tripiers 153), dont la page en double
+est ignorée.
 
 ## Lancer à la main
 
