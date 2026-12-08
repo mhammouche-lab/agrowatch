@@ -26,14 +26,14 @@ Exemple :
 
 ```json
 {
-  "nom": "POMME Reinette grise du Canada France +170g vrac",
+  "product_label": "POMME Reinette grise du Canada France +170g vrac",
   "date": "2026-11-23",
-  "prix": 3.54,
-  "variation": -0.03,
-  "min": 2.99,
-  "max": 4.2,
-  "bio": false,
-  "stade": "Détail GMS"
+  "price": 3.54,
+  "price_change": -0.03,
+  "price_min": 2.99,
+  "price_max": 4.2,
+  "is_organic": false,
+  "market_stage": "Détail GMS"
 }
 ```
 
