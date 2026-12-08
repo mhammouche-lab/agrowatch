@@ -42,3 +42,17 @@ Sur les 113 comparaisons possibles, l'écart absolu médian du mercredi à la m�
 1. Pilote borné effectué avec `--en-ligne` après confirmation de l’adresse de contact (non enregistrée dans le dépôt) et contrôle des règles RNM. Le scraper commun garde le cache, espace les requêtes de trois secondes et s’arrête en cas de 403 ou 429. Ne pas relancer en boucle.
 2. Examiner la couverture et les écarts par série, puis décider avec le groupe si le mercredi est défendable ou si certaines séries demandent plusieurs jours. Ne pas lancer le gros historique tant que ce choix et la validation pédagogique ne sont pas clarifiés.
 3. Compléter l’historique convenu et contrôler les doublons, les semaines absentes et les substitutions de dates. `--historique` peut déjà assembler les mercredis du cache dans une plage donnée, sans réseau. Le module protège les fichiers canoniques `data/raw/rungis.csv` et `data/clean/rungis.csv` : il ne les produit qu’avec `--finaliser` et une couverture exacte complète sur la période du projet. Si des jours fériés imposent une substitution, documenter d’abord une règle avec le groupe.
+
+## Point du 8 décembre 2026
+
+Le pilote est publié sur personne-4 (commit 2d7a367). Le formulaire officiel d’historique
+a été vérifié sur trois références de gros : poireau France cat. I, carotte France extra
+colis 12 kg et ail blanc sec Espagne cat. I 60–80 mm. Ces contrôles portent sur 2016, 2022
+et janvier 2025, sans établir la couverture complète depuis 2015. Les 17 dates sans
+bornes de la série carotte conservent le prix moyen et des bornes vides.
+
+La [discussion #6](https://github.com/mhammouche-lab/agrowatch/issues/6) propose de
+privilégier la source officielle et de laisser un mercredi absent sans valeur tant
+qu’une règle de repli datée n’a pas été validée. Les exports canoniques ne sont pas
+générés à partir du pilote. Le notebook S3 exploite les exports officiels du pilote
+en les identifiant comme tels et applique le prix TTC/kg du schéma commun.

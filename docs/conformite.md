@@ -55,3 +55,12 @@ Les exports bruts et propres sont dans `data/raw/` et `data/clean/` avec le suff
 >
 > Merci,
 > Nathan
+
+## Point du 8 décembre 2026
+
+Le pilote S1 et son rapport ont été publiés sur personne-4 (1977645), sans
+données brutes ni archives. Le résultat S2 est décrit dans
+[methode_rungis_s2.md](methode_rungis_s2.md). L’accord pédagogique n’est pas confirmé
+dans cette copie du projet. Les preuves datées déjà archivées restent locales.
+Aucune collecte exhaustive n’est déclarée réalisée. Un écart entre cotations
+gros et détail ne représente pas la marge d’un magasin.
