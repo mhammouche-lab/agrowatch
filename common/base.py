@@ -27,10 +27,19 @@ DOSSIER_PROPRE = os.path.join(DOSSIER_PROJET, "data", "clean")
 
 # Fichiers de prix au format commun (common/schema.md, partie 2) -> table "prix"
 FICHIERS_PRIX = {
+    # Détail (grandes surfaces et magasins bio)
     "gms_fruits.csv": "Personne 1",
+    "gms_viande.csv": "Personne 1",
     "gms_legumes.csv": "Personne 2",
     "bio_magasins.csv": "Personne 3",
+    "gms_lait_oeufs.csv": "Personne 3",
+    "gms_poisson.csv": "Personne 5",
+    # Grossistes
     "rungis.csv": "Personne 4",
+    "grossistes_fruits_legumes.csv": "Personne 4",
+    "rungis_viande.csv": "Personne 2",
+    "rungis_poisson.csv": "Personne 2",
+    "grossistes_oeufs_laitiers_fleurs.csv": "Personne 1",
 }
 # Fichier des rappels (common/schema.md, partie 3) -> table "rappels"
 FICHIER_RAPPELS = "rappels.csv"
