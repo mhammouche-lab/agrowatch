@@ -6,6 +6,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from dashboard.theme import appliquer_theme, en_tete
+
 
 RACINE = Path(__file__).resolve().parents[1]
 DONNEES = RACINE / "data" / "clean"
@@ -32,8 +34,8 @@ def totaliser(selection, prix):
 
 
 def afficher():
-    st.title("Mon panier")
-    st.caption("FranceAgriMer - RNM · Cotations en € TTC/kg")
+    appliquer_theme()
+    en_tete("Mon panier", "FranceAgriMer - RNM | Cotations en € TTC/kg")
     marche = st.selectbox("Marché", list(SOURCES))
     final, pilote = SOURCES[marche]
     chemin = DONNEES / final

@@ -64,3 +64,20 @@ données brutes ni archives. Le résultat S2 est décrit dans
 dans cette copie du projet. Les preuves datées déjà archivées restent locales.
 Aucune collecte exhaustive n’est déclarée réalisée. Un écart entre cotations
 gros et détail ne représente pas la marge d’un magasin.
+
+## Validation de la branche personne-4 — 9 décembre 2026
+
+Intégration de `main` (`1536041`). Vérifications effectuées sous Python 3.11.9, pandas 3.1.2, Streamlit 1.68.0 et Matplotlib 3.11.2.
+
+| Contrôle | Résultat |
+| --- | --- |
+| `python -m tests.test_commun` | Toutes les assertions passent. |
+| `python -m tests.test_collecte_rungis` | 4 tests sur 4. |
+| `python -m tests.test_pilote_rungis` | 8 tests sur 8. |
+| Page « Mon panier » avec Streamlit AppTest | Chargement du pilote, sélection d'un produit, total après modification de la quantité, gestion d'un marché sans données et priorité de `rungis.csv` sur le pilote (fichier de test). Le thème commun est appliqué. |
+| `analyses/4_gros_vs_rayon.ipynb` sur les CSV pilotes | Toutes les cellules de code ont été exécutées dans l'ordre et les deux PNG régénérés : 0 paire gros-rayon strictement comparable sur 7 candidates et 182 comparaisons France-import jour-référence. |
+| `python -m scripts.verifier rungis` | TOUT EST BON : 108 266 cotations pour 623 dates retenues du 2 janvier 2015 au 8 décembre 2026, aucune date écartée. |
+
+Le test court a couvert les 15 marchés (45 relevés, 4 914 cotations, sans doublon). Pour quatre marchés hebdomadaires, le RNM affiche le lundi de la semaine. L'échantillonnage hebdomadaire ne couvre pas les variations quotidiennes.
+
+L'historique des 14 autres marchés est en cours de collecte et n'est pas encore validé par le vérificateur de groupe. La comparaison gros-rayon sur l'historique complet nécessite les exports GMS fruits et légumes. Aucun historique partiel ni CSV n'est ajouté à ce commit ; les exports validés sont destinés à la Release du groupe.
