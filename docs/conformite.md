@@ -82,4 +82,34 @@ Après transfert de l'archive Rungis et vérification de son empreinte, le contr
 
 Le test court a couvert les 15 marchés (45 relevés, 4 914 cotations, sans doublon). Pour quatre marchés hebdomadaires, le RNM affiche le lundi de la semaine. L'échantillonnage hebdomadaire ne couvre pas les variations quotidiennes.
 
-L'historique des 14 autres marchés est en cours de collecte et n'est pas encore validé par le vérificateur de groupe. La comparaison gros-rayon sur l'historique complet nécessite les exports GMS fruits et légumes. Aucun historique partiel ni CSV n'est ajouté à ce commit ; les exports validés sont destinés à la Release du groupe.
+À cette étape, l'historique des 14 autres marchés était encore en cours de collecte. Le contrôle final figure ci-dessous. La comparaison gros-rayon sur l'historique complet nécessite les exports GMS fruits et légumes. Aucun historique partiel ni CSV n'est ajouté à ce commit ; les exports validés sont destinés à la Release du groupe.
+
+## Historique RNM : couverture et contrôles (9 décembre 2026)
+
+Extraction des 8 et 9 décembre 2026 par le collecteur commun : un relevé par semaine ISO, dans les dates publiées, au plus près du mercredi. La date de cotation est celle affichée par le RNM. Pour les relevés hebdomadaires, elle peut être le lundi ; le 29 décembre 2014 ouvre la semaine ISO 2015-W01. Ces données ne constituent pas une série quotidienne.
+
+Source : [Réseau des nouvelles des marchés (RNM), FranceAgriMer](https://rnm.franceagrimer.fr/), mercuriales de gros fruits et légumes. [Mentions légales du RNM](https://rnm.franceagrimer.fr/rnm/infolegal.shtml) ; [Licence Ouverte 2.0](https://github.com/etalab/licence-ouverte/blob/master/LO.md). Les bornes ci-dessous sont des dates de cotation, pas des dates de mise à jour des sources.
+
+| Code | Marché ou série | Cotations | Dates distinctes | Première date | Dernière date |
+| --- | --- | ---: | ---: | --- | --- |
+| 123 | Rungis | 108 266 | 623 | 2015-01-02 | 2026-12-08 |
+| 108 | Lille-Euralimentaire | 56 447 | 566 | 2015-01-06 | 2026-12-02 |
+| 110 | Nantes | 109 812 | 623 | 2015-01-02 | 2026-12-09 |
+| 201 | Rungis bio | 61 336 | 618 | 2014-12-29 | 2026-11-30 |
+| 26 | Strasbourg bio | 8 916 | 316 | 2020-10-14 | 2026-12-07 |
+| 27 | Strasbourg | 92 448 | 614 | 2015-01-07 | 2026-12-09 |
+| 30 | Avignon-Cavaillon | 63 308 | 600 | 2015-01-06 | 2026-12-03 |
+| 3002 | France bio, grossistes | 67 850 | 615 | 2014-12-29 | 2026-11-30 |
+| 31 | Nice | 35 242 | 320 | 2020-01-13 | 2026-12-07 |
+| 513 | Nantes bio | 52 039 | 619 | 2014-12-29 | 2026-11-30 |
+| 52 | Marseille | 59 919 | 604 | 2015-01-06 | 2026-12-08 |
+| 66 | Toulouse | 45 686 | 614 | 2015-01-07 | 2026-12-09 |
+| 71 | Bordeaux-Brienne | 68 966 | 592 | 2015-01-06 | 2026-12-08 |
+| 95 | Lyon-Corbas, légumes | 56 180 | 623 | 2015-01-02 | 2026-12-09 |
+| 97 | Lyon-Corbas, fruits | 49 968 | 623 | 2015-01-02 | 2026-12-09 |
+
+Le vérificateur de groupe répond « TOUT EST BON » pour `rungis` et `grossistes_fruits_legumes`. Les lots réunissent **936 383 cotations**. Pour les 14 autres séries, les CSV brut et propre comptent chacun 828 117 lignes, avec les mêmes volumes et bornes par série. Le dernier passage n'a écarté aucune date pour une erreur réseau.
+
+Six mercuriales RNM archivées correspondent au jour ou à la semaine demandée mais ne contiennent aucune ligne de cotation : Avignon-Cavaillon (24 mars, 14 et 21 avril 2020, 17 août 2023) ; Nice (semaines du 24 janvier 2022 et du 14 août 2023). Aucune valeur n'a été ajoutée pour combler ces absences.
+
+Les quatre CSV destinés à la [release de données du groupe](https://github.com/mhammouche-lab/agrowatch/releases/tag/donnees-2026-11-29) ne sont pas versionnés dans la branche. Les comparaisons historiques gros-rayon restent conditionnées aux exports GMS fruits et légumes.
