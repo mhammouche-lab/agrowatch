@@ -49,7 +49,7 @@ SOURCES = {
     "gms_poisson.csv": [2500],                      # personne 5
     # Grossistes
     "rungis.csv": [123],                            # personne 4
-    "grossistes_fruits_legumes.csv": [95, 97, 108, 30, 71, 72, 52, 110, 31, 27, 66,
+    "grossistes_fruits_legumes.csv": [95, 97, 108, 30, 71, 52, 110, 31, 27, 66,
                                       3002, 201, 513, 26],  # personne 4 (autres villes et bio)
     "rungis_viande.csv": [162, 157, 159, 168, 153, 158, 156],  # personne 2
     "rungis_poisson.csv": [121, 502, 503, 504, 505],           # personne 2
