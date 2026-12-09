@@ -78,6 +78,8 @@ Intégration de `main` (`1536041`). Vérifications effectuées sous Python 3.11.
 | `analyses/4_gros_vs_rayon.ipynb` sur les CSV pilotes | Toutes les cellules de code ont été exécutées dans l'ordre et les deux PNG régénérés : 0 paire gros-rayon strictement comparable sur 7 candidates et 182 comparaisons France-import jour-référence. |
 | `python -m scripts.verifier rungis` | TOUT EST BON : 108 266 cotations pour 623 dates retenues du 2 janvier 2015 au 8 décembre 2026, aucune date écartée. |
 
+Après transfert de l'archive Rungis et vérification de son empreinte, le contrôle du groupe est repassé sur les deux CSV. AppTest a ensuite confirmé, sur les 108 266 cotations réelles, que le mode pilote disparaît et que la modification de la quantité recalcule le total.
+
 Le test court a couvert les 15 marchés (45 relevés, 4 914 cotations, sans doublon). Pour quatre marchés hebdomadaires, le RNM affiche le lundi de la semaine. L'échantillonnage hebdomadaire ne couvre pas les variations quotidiennes.
 
 L'historique des 14 autres marchés est en cours de collecte et n'est pas encore validé par le vérificateur de groupe. La comparaison gros-rayon sur l'historique complet nécessite les exports GMS fruits et légumes. Aucun historique partiel ni CSV n'est ajouté à ce commit ; les exports validés sont destinés à la Release du groupe.
