@@ -130,5 +130,46 @@ with tempfile.TemporaryDirectory() as dossier_tmp:
     assert bilan.set_index("fichier").loc["gms_fruits.csv", "lignes chargées"] == len(faux)
     assert bilan.set_index("fichier").loc["rungis.csv", "lignes chargées"] == "absent"
 
+
+# 6. Nouveaux marchés (viande, poisson, œufs, fleurs, pages mensuelles)
+def page(titre_h2, entete, libelle, prix):
+    return (f"<html><body><h1>Marché test</h1><h2>{titre_h2}</h2><table><tr><th class='thcot'>{entete}</th></tr>"
+            f"<tr><td class='tdcotl'>{libelle}</td><td>{prix}</td><td>=</td><td></td><td></td></tr></table></body></html>")
+
+# Unité écrite en haut du tableau : "les 100 pièces", "les 10 tiges"
+oeufs = lire_page(page("marché du 30-11-2026", "cours du 30/11/26 en € HT les 100 pièces*",
+                       "OEUF G(63-73g) cat.A France colis de 360", "16.65"), 1458)
+assert oeufs[0]["unite_page"] == "100 pièces" and oeufs[0]["date_debut"] == "2026-11-30", oeufs
+# Page mensuelle : "mois : novembre 2026" -> 1er novembre
+mensuel = lire_page(page("mois : novembre 2026", "cours novembre-2026 en € HT le kg*", "BEAUFORT AOC", "21.4"), 155)
+assert mensuel[0]["date_debut"] == "2026-11-01" and mensuel[0]["unite_page"] == "kg", mensuel
+assert mensuel[0]["stade"] == "Grossistes"
+
+# "(langue)" n'est pas une unité (avant : "ngue")
+assert decouper_libelle("BOEUF (langue) France")["unite"] == "kg"
+assert decouper_libelle("OEUF G(63-73g) cat.A France colis de 360", "100 pièces")["unite"] == "100 pièces"
+assert decouper_libelle("AGAPANTHE Pays-Bas cat.I (la tige)", "10 tiges")["unite"] == "tige"
+
+# Nettoyage : indice retiré, unité de l'en-tête, TVA à 10 % pour les fleurs
+brut = pd.DataFrame([
+    {"date_debut": "2026-11-30", "code_marche": 168, "marche": "m", "stade": "Grossistes", "taxe": "HT",
+     "unite_page": "kg", "libelle_brut": "PORC I.M.R.2003 (indice)", "prix_moyen": 169.56},
+    {"date_debut": "2026-11-30", "code_marche": 168, "marche": "m", "stade": "Grossistes", "taxe": "HT",
+     "unite_page": "kg", "libelle_brut": "PORC (longe) France", "prix_moyen": 4.0},
+    {"date_debut": "2026-11-30", "code_marche": 1458, "marche": "m", "stade": "Grossistes", "taxe": "HT",
+     "unite_page": "100 pièces", "libelle_brut": "OEUF M(53-63g) cat.A France colis de 360", "prix_moyen": 15.05},
+    {"date_debut": "2026-11-26", "code_marche": 122, "marche": "m", "stade": "Grossistes", "taxe": "HT",
+     "unite_page": "kg", "libelle_brut": "FLEUR TEST France", "prix_moyen": 10.0},
+])
+for col in COLONNES:
+    if col not in brut:
+        brut[col] = None
+propre_nouveaux = nettoyer(brut).set_index("libelle_brut")
+assert "PORC I.M.R.2003 (indice)" not in propre_nouveaux.index
+assert propre_nouveaux.loc["PORC (longe) France", "prix_ttc_kg"] == 4.22  # 4 x 1,055
+oeuf = propre_nouveaux.loc["OEUF M(53-63g) cat.A France colis de 360"]
+assert oeuf["unite"] == "100 pièces" and pd.isna(oeuf["prix_ttc_kg"])
+assert propre_nouveaux.loc["FLEUR TEST France", "prix_ttc_kg"] == 11.0  # 10 x 1,10
+
 print("Tous les tests passent.")
 print(propre[["date_debut", "stade", "produit", "origine", "bio", "unite", "taxe", "prix_moyen", "prix_ttc_kg"]])
