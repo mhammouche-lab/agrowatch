@@ -1,33 +1,41 @@
-"""
-Dashboard AgroWatch : assemble toutes les pages (personne 5).
-
-Lancer depuis le dossier du projet :
-    streamlit run dashboard/app.py
-
-Avant, il faut les données :
-    python scripts/api_rappels.py     (rappels -> data/clean/rappels.csv)
-    python common/base.py             (tous les CSV de data/clean/ -> data/agrowatch.db)
-
-Ajouter la page d'un autre membre : il écrit dashboard/page_xxx.py avec une fonction
-afficher(). Elle est déjà prévue dans PAGES ci-dessous : dès que le fichier existe
-dans le dossier dashboard/, la page apparaît toute seule. Sinon, on voit « à venir ».
-"""
-
 import importlib
 import os
 import sqlite3
 import sys
 
+import pandas as pd
 import streamlit as st
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DOSSIER_DASHBOARD = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(DOSSIER_DASHBOARD))
 
 st.set_page_config(page_title="AgroWatch", layout="wide",
-                   page_icon=os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icone.svg"))
+                   page_icon=os.path.join(DOSSIER_DASHBOARD, "assets", "icone.svg"))
 
-from api import calculs  # noqa: E402
-from common.base import CHEMIN_BASE  # noqa: E402
-from dashboard.theme import appliquer_theme, cartes_kpi, en_tete, section, source  # noqa: E402
+from api import calculs
+from common.base import CHEMIN_BASE
+from dashboard.theme import appliquer_theme, cartes_kpi, en_tete, section, source
+from scripts.export_json import categorie
+
+NOMS_CATEGORIES = {
+    "fruits_vegetables": "Fruits et légumes",
+    "meat": "Viande",
+    "fish": "Poisson",
+    "dairy_eggs": "Produits laitiers et œufs",
+    "flowers": "Fleurs",
+}
+
+NB_MARCHES = 40
+
+
+def lire_resume():
+    con = sqlite3.connect(CHEMIN_BASE)
+    resume = pd.read_sql_query(
+        "SELECT code_marche, marche, stade, COUNT(*) AS lignes, MIN(date_debut) AS du, MAX(date_debut) AS au "
+        "FROM prix GROUP BY code_marche, marche, stade", con)
+    con.close()
+    resume["categorie"] = [NOMS_CATEGORIES[categorie(code)] for code in resume["code_marche"]]
+    return resume
 
 
 def accueil():
@@ -36,94 +44,82 @@ def accueil():
             "De combien le prix augmente-t-il entre le marché de gros et le rayon ? "
             "Quand faut-il acheter ? Où trouver les rappels officiels ?")
 
-    # --- Chiffres clés ---
-    lignes = []
-    nb_prix, nb_series = 0, 0
+    resume = pd.DataFrame(columns=["code_marche", "marche", "stade", "lignes", "du", "au", "categorie"])
     if os.path.exists(CHEMIN_BASE):
-        con = sqlite3.connect(CHEMIN_BASE)
-        for stade, code, n, du, au in con.execute(
-                "SELECT stade, code_marche, COUNT(*), MIN(date_debut), MAX(date_debut) "
-                "FROM prix GROUP BY stade, code_marche ORDER BY code_marche"):
-            lignes.append({"Données": f"Prix · {stade} (marché {code})", "Lignes": n,
-                           "Du": du, "Au": au})
-            nb_prix += n
-            nb_series += 1
-        con.close()
+        resume = lire_resume()
     else:
-        st.warning("La base `data/agrowatch.db` n'existe pas encore : lancez `python common/base.py`.")
-    nb_rappels, dernier = 0, "—"
-    if calculs.rappels_existent():
-        r = calculs.rappels()
-        nb_rappels = len(r)
-        dernier = f"{r['date_publication'].max():%d/%m/%Y}"
-        lignes.append({"Données": "Rappels · fruits et légumes", "Lignes": len(r),
-                       "Du": f"{r['date_publication'].min():%Y-%m-%d}",
-                       "Au": f"{r['date_publication'].max():%Y-%m-%d}"})
+        st.warning("La base data/agrowatch.db n'existe pas encore : lancez python common/base.py")
 
+    nb_rappels = 0
+    dernier_rappel = "-"
+    if calculs.rappels_existent():
+        rappels = calculs.rappels()
+        nb_rappels = len(rappels)
+        dernier_rappel = rappels["date_publication"].max().strftime("%d/%m/%Y")
+
+    nb_prix = int(resume["lignes"].sum())
     cartes_kpi([
-        {"motif": "mais", "libelle": "Relevés de prix", "valeur": f"{nb_prix:,}".replace(",", " "),
-         "detail": "RNM · FranceAgriMer ",
-         "badge": "chargés" if nb_prix else "en attente", "badge_ok": bool(nb_prix)},
-        {"motif": "verger", "libelle": "Stades de marché", "valeur": f"{nb_series} / 4",
-         "detail": "Gros, GMS, bio "},
-        {"motif": "sillons", "libelle": "Rappels officiels", "valeur": nb_rappels,
-         "detail": "RappelConso · DGCCRF ",
-         "badge": "à jour" if nb_rappels else "absents", "badge_ok": bool(nb_rappels)},
-        {"motif": "ble", "libelle": "Dernier rappel", "valeur": dernier,
-         "detail": "Fruits et légumes"},
+        {"libelle": "Relevés de prix", "valeur": f"{nb_prix:,}".replace(",", " "),
+         "detail": "FranceAgriMer - RNM"},
+        {"libelle": "Marchés chargés", "valeur": f"{len(resume)} / {NB_MARCHES}",
+         "detail": "Grandes surfaces, magasins bio et grossistes"},
+        {"libelle": "Rappels officiels", "valeur": nb_rappels, "detail": "RappelConso, DGCCRF"},
+        {"libelle": "Dernier rappel", "valeur": dernier_rappel, "detail": "Fruits et légumes"},
     ])
 
-    section(None, "À propos de ce tableau de bord")
+    section(None, "À propos")
     st.markdown(
-        "Ce tableau de bord rassemble les prix des fruits et légumes relevés chaque semaine par "
-        "le **Réseau des Nouvelles des Marchés** (FranceAgriMer) : au marché de gros de Rungis, "
-        "en grande surface et en magasin bio, depuis 2015. Il ajoute les **rappels officiels** "
-        "de produits publiés par l'État.\n\n"
-        "Commencez par **Les 3 réponses**, puis explorez chaque page dans le menu à gauche.")
+        "Ce tableau de bord rassemble les prix des produits frais relevés par le "
+        "**Réseau des Nouvelles des Marchés** (FranceAgriMer) : fruits et légumes, viande, poisson, "
+        "produits laitiers et œufs, fleurs. Les prix viennent des grandes surfaces, des magasins bio "
+        "et des grossistes de 10 villes, une date par semaine depuis 2015. "
+        "On ajoute les **rappels officiels** de fruits et légumes publiés par l'État.\n\n"
+        "Commencez par **Les 3 réponses**, puis choisissez une page dans le menu à gauche.")
 
     section(None, "Les données chargées")
-    if lignes:
-        st.dataframe(lignes, hide_index=True, width="stretch")
-    st.caption("Les mêmes données sont disponibles en JSON avec l'API : `uvicorn api.main:app --reload`, "
-               "puis http://127.0.0.1:8000/docs")
+    if len(resume) > 0:
+        par_categorie = resume.groupby("categorie", as_index=False).agg(
+            marches=("code_marche", "count"), lignes=("lignes", "sum"), du=("du", "min"), au=("au", "max"))
+        st.dataframe(par_categorie, hide_index=True, width="stretch")
+        with st.expander("Le détail par marché"):
+            st.dataframe(resume, hide_index=True, width="stretch")
 
-    source("Sources : FranceAgriMer – RNM (rnm.franceagrimer.fr), réutilisation autorisée avec mention "
-           "de la source ; RappelConso V2, DGCCRF (Licence Ouverte 2.0). "
-           "Projet M1 Data & IA, Eugenia School.")
+    source("Sources : FranceAgriMer - RNM (rnm.franceagrimer.fr), réutilisation autorisée avec mention "
+           "de la source ; RappelConso V2, DGCCRF (Licence Ouverte 2.0). Projet M1 Data & IA, Eugenia School.")
 
 
 def page_a_venir(titre, qui):
     def afficher():
         appliquer_theme()
-        en_tete(titre, f"Page en cours de construction ({qui}).")
-        st.info(f"Cette page apparaîtra dès que le fichier de {qui} sera dans le dossier `dashboard/`.")
+        en_tete(titre, f"Page en cours ({qui}).")
+        st.info(f"Cette page apparaîtra quand le fichier de {qui} sera dans le dossier dashboard/.")
     return afficher
 
 
-def charger_page(module, titre, qui):
-    """Renvoie la fonction afficher() de dashboard/<module>.py, ou une page « à venir »."""
-    try:
-        return importlib.import_module(f"dashboard.{module}").afficher
-    except ModuleNotFoundError as erreur:
-        if erreur.name != f"dashboard.{module}":
-            raise  # le fichier existe mais il lui manque une bibliothèque : on veut voir l'erreur
-        return page_a_venir(titre, qui)
+def charger_page(fichier, titre, qui):
+    if os.path.exists(os.path.join(DOSSIER_DASHBOARD, fichier + ".py")):
+        module = importlib.import_module("dashboard." + fichier)
+        return module.afficher
+    return page_a_venir(titre, qui)
 
 
-# (titre dans le menu, fichier dans dashboard/, auteur, adresse, icône)
 PAGES = [
-    ("Accueil", None, "personne 5", "accueil", ":material/space_dashboard:"),
+    ("Accueil", None, "personne 5", "accueil", ":material/home:"),
     ("Les 3 réponses", "page_reponses", "personne 5", "reponses", ":material/insights:"),
     ("Prix des fruits", "page_prix_fruits", "personne 1", "fruits", ":material/nutrition:"),
     ("Prix des légumes", "page_prix_legumes", "personne 2", "legumes", ":material/eco:"),
-    ("Mon panier (gros → rayon)", "page_panier", "personne 4", "panier", ":material/shopping_basket:"),
+    ("Grossistes par ville", "page_grossistes", "personne 5", "grossistes", ":material/location_city:"),
+    ("Viande, poisson, laitiers, fleurs", "page_produits", "personne 5", "produits", ":material/set_meal:"),
+    ("Mon panier", "page_panier", "personne 4", "panier", ":material/shopping_basket:"),
     ("Rappels", "page_rappels", "personne 5", "rappels", ":material/campaign:"),
 ]
 
 pages = []
-for titre, module, qui, adresse, icone in PAGES:
-    fonction = accueil if module is None else charger_page(module, titre, qui)
-    pages.append(st.Page(fonction, title=titre, url_path=adresse, icon=icone,
-                         default=(module is None)))
+for titre, fichier, qui, adresse, icone in PAGES:
+    if fichier is None:
+        fonction = accueil
+    else:
+        fonction = charger_page(fichier, titre, qui)
+    pages.append(st.Page(fonction, title=titre, url_path=adresse, icon=icone, default=(fichier is None)))
 
 st.navigation(pages).run()
