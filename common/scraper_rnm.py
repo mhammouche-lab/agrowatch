@@ -49,14 +49,29 @@ PAUSE_SECONDES = 3
 # on ne retélécharge pas les pages déjà récupérées.
 DOSSIER_CACHE = "data/cache_html"
 
-# Stade de commercialisation de chaque marché
+# Stade de commercialisation de chaque marché (codes vérifiés sur le site le 08/12/2026).
+# Un marché absent de cette liste aura un stade vide : l'ajouter ici.
 STADES = {
-    2503: "Détail GMS",
-    2502: "Détail GMS",
-    3026: "Détail magasins bio",
-    3027: "Détail magasins bio",
-    123: "Grossistes",
+    # Détail en grande surface : fruits, légumes, marée, viande, lait et œufs
+    2503: "Détail GMS", 2502: "Détail GMS", 2500: "Détail GMS", 2501: "Détail GMS", 2504: "Détail GMS",
+    # Détail en magasins bio : fruits, légumes, lait et œufs, viande
+    3026: "Détail magasins bio", 3027: "Détail magasins bio", 3028: "Détail magasins bio",
+    3029: "Détail magasins bio",
+    # Grossistes fruits et légumes : Rungis et les autres villes (et leurs versions bio)
+    123: "Grossistes", 201: "Grossistes", 95: "Grossistes", 97: "Grossistes", 108: "Grossistes",
+    30: "Grossistes", 71: "Grossistes", 72: "Grossistes", 52: "Grossistes", 110: "Grossistes",
+    513: "Grossistes", 31: "Grossistes", 27: "Grossistes", 26: "Grossistes", 66: "Grossistes",
+    3002: "Grossistes",
+    # Grossistes Rungis : viande, marée, œufs, beurre-fromage (mensuel), restauration collective
+    # (mensuel), fleurs
+    162: "Grossistes", 157: "Grossistes", 159: "Grossistes", 168: "Grossistes", 153: "Grossistes",
+    158: "Grossistes", 156: "Grossistes", 121: "Grossistes", 502: "Grossistes", 503: "Grossistes",
+    504: "Grossistes", 505: "Grossistes", 1458: "Grossistes", 155: "Grossistes", 3017: "Grossistes",
+    122: "Grossistes",
 }
+
+MOIS = {"janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6, "juillet": 7,
+        "août": 8, "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11, "décembre": 12, "decembre": 12}
 
 # Colonnes du CSV brut, dans cet ordre (voir common/schema.md)
 COLONNES = [
@@ -137,12 +152,20 @@ def lire_page(html, code_marche):
     if trouve is None:
         trouve = re.search(r"marché du\s+(\d{2}-\d{2}-\d{4})", texte_page)
     date_debut = datetime.strptime(trouve.group(1), "%d-%m-%Y").date().isoformat() if trouve else None
+    if trouve is None:
+        # Marchés mensuels (Rungis beurre-fromage 155, restauration collective 3017) :
+        # "mois : novembre 2026" -> le 1er du mois
+        mensuel = re.search(r"mois\s*:\s*([a-zéû]+)\s+(\d{4})", texte_page, re.IGNORECASE)
+        if mensuel and mensuel.group(1).lower() in MOIS:
+            date_debut = date(int(mensuel.group(2)), MOIS[mensuel.group(1).lower()], 1).isoformat()
 
-    # Taxe et unité : écrites dans l'en-tête du tableau ("en € TTC le kg")
+    # Taxe et unité : écrites dans l'en-tête du tableau ("en € TTC le kg", "en € HT les 100 pièces",
+    # "en € HT les 10 tiges"). L'unité sert d'unité par défaut au nettoyage.
     entete = soupe.find("th", class_="thcot")
     texte_entete = entete.get_text(" ", strip=True) if entete else ""
     taxe = "TTC" if "TTC" in texte_entete else ("HT" if "HT" in texte_entete else None)
-    unite_page = "kg" if "le kg" in texte_entete else None
+    unite = re.search(r"€\s*(?:HT|TTC)\s+(?:les|le|la|l')\s*([^*]+)", texte_entete)
+    unite_page = " ".join(unite.group(1).split()) if unite else None
 
     # Les lignes de prix : chaque <tr> qui contient une cellule "tdcotl"
     lignes = []
