@@ -152,15 +152,15 @@ st.html("""
     background:#fff; border:2px solid #1f5a2e; color:#1f5a2e;
 }
  .st-key-agrowatch_retour {
-    position:fixed; top:3.05rem; width:max-content; z-index:20;
+    position:fixed; top:calc(3.3rem + 3px); width:max-content; z-index:20;
 }
 .st-key-agrowatch_retour button {
-    min-height:2.35rem; padding:.25rem .4rem; border:0; border-radius:0;
-    background:transparent; color:#1f5a2e; box-shadow:none; font-weight:650;
+    min-height:0; padding:2px 7px; border:0; border-radius:999px; font-size:.86rem;
+    background:#1f5a2e; color:#fff; box-shadow:none; font-weight:650;
 }
-.st-key-agrowatch_retour button:hover {background:transparent; color:#1f5a2e; text-decoration:underline;}
+.st-key-agrowatch_retour button:hover:not(:disabled) {background:#164724; color:#fff;}
 .st-key-agrowatch_retour button:focus-visible {outline:2px solid #1f5a2e; outline-offset:2px;}
-.st-key-agrowatch_retour button:disabled {opacity:.55;}
+.st-key-agrowatch_retour button:disabled {opacity:1; background:#e8f0e5; color:#39543d;}
 @media (max-width:768px) {
     .st-key-agrowatch_retour {margin-inline-start:2.5rem;}
 }

@@ -54,24 +54,33 @@ def semaine(jour):
 
 
 ILLUSTRATIONS = (
-    '<path fill="#f3d37e" d="M4 23h56v17H4z"/><path fill="#1f5a2e" d="m2 23 8-11h44l8 11z"/>'
-    '<path fill="#6ba35c" d="M15 27h14v10H15zm20 0h14v10H35z"/>'
-    '<path fill="#fff5ce" d="M8 40h48v3H8z"/>',
-    # GMS légumes : carotte, brocoli et poivron.
-    '<path fill="#377045" d="M37 24h7l-2 17h-9z"/>'
-    '<path fill="#558b4d" d="M23 22a8 8 0 0 1 5-12 9 9 0 0 1 16-2 8 8 0 0 1 8 13c-3 5-7 5-11 3-5 5-10 3-13 0-2 0-4-1-5-2z"/>'
-    '<path fill="#e89334" d="M20 18c6 2 6 6 2 11L7 43c-2 2-4 0-3-3l8-20c1-3 5-4 8-2z"/>'
-    '<path fill="#387645" d="M16 19c-1-6-4-9-8-12 0 6 2 10 8 12zm3 0c1-5 6-7 10-7-2 5-5 7-10 7z"/>'
-    '<path fill="#bd493d" d="M48 22c3-1 5 1 7 0 6-1 9 5 7 11-2 7-6 10-11 10-5 0-8-5-8-10 0-6 1-10 5-11z"/>'
-    '<path fill="#387645" d="M52 24c-1-5 1-7 5-8l1 3c-3 0-3 2-3 5z"/>',
-    # GMS fruits : pomme, bananes et raisin.
-    '<path fill="#c94e45" d="M16 16c-6-5-13 0-13 9 0 7 5 16 11 16 2 0 3-2 5-2s3 2 5 2c5 0 9-9 9-16 0-8-6-14-13-9z"/>'
-    '<path fill="#4a8047" d="M18 16C17 9 21 5 29 5c0 6-4 10-11 11z"/>'
-    '<path fill="#f3c24d" d="M31 28c10 2 17-3 22-13l4 2c-2 14-13 20-27 17z"/>'
-    '<path fill="#df9e32" d="M32 35c10 3 19-1 28-13l3 2c-5 13-16 19-30 17z"/>'
-    '<path fill="#4c7743" d="m45 10 2-6 3 1-2 7z"/>'
-    '<g fill="#775486"><circle cx="40" cy="12" r="4"/><circle cx="48" cy="12" r="4"/>'
-    '<circle cx="44" cy="18" r="4"/><circle cx="36" cy="18" r="4"/><circle cx="40" cy="24" r="4"/></g>',
+    '<g stroke-linejoin="round" stroke-linecap="round">'
+    '<path fill="#f3a342" stroke="#ab5f25" d="M37 9a5 5 0 1 1-10 0 5 5 0 1 1 10 0m11 1a5 5 0 1 1-10 0 5 5 0 1 1 10 0"/>'
+    '<path fill="#639857" stroke="#31643d" d="M27 12c-7-2-9-5-8-9 5 0 9 2 10 7m13 3c2-7 6-9 11-8-1 5-5 8-11 8"/>'
+    '<path fill="#e1ae6b" stroke="#82512b" stroke-width="1.5" d="M19 13h36l-4 13H22z"/>'
+    '<path fill="#f3cd95" stroke="#82512b" stroke-width="1.5" d="M8 24h48l-4 16H12z"/>'
+    '<path fill="none" stroke="#a46d39" stroke-width="1.5" d="M12 30h41m-40 5h39m-6-17h4M16 44h32"/>'
+    '</g>',
+    # GMS légumes : grande carotte, brocoli et aubergine.
+    '<g stroke-linecap="round" stroke-linejoin="round">'
+    '<path fill="#31643d" d="M37 24h7l-2 17h-10z"/>'
+    '<path fill="#569a4c" stroke="#31643d" stroke-width="1" d="M22 18a8 8 0 0 1 7-7 8 8 0 0 1 14 0 8 8 0 0 1 8 11c-2 5-7 7-12 4-5 4-11 0-12-3-4 0-6-2-5-5z"/>'
+    '<path fill="#f28d2f" stroke="#bd581a" stroke-width="1" d="M12 17c7-4 15 1 13 7-2 5-14 17-21 22-1 1-3 0-2-2l7-21z"/>'
+    '<path fill="none" stroke="#c9641a" stroke-width="1.5" d="m10 30 4 2m4-11 4 2"/>'
+    '<path fill="#418452" d="M17 18c-2-5-8-6-11-11 7-2 11 1 13 7 0-7 4-10 9-12 0 8-3 13-9 16z"/>'
+    '<path fill="#724c87" stroke="#513463" stroke-width="1" d="M52 22c5-5 12 0 11 8-1 7-7 15-15 16-6 0-9-5-7-10 2-6 7-7 11-14z"/>'
+    '<path fill="#4a8a50" d="M52 23c-1-3 1-8 7-10l1 2-4 5 5 1-4 4-2-2-4 3z"/>'
+    '</g>',
+    # GMS fruits : pomme rouge, orange tranchée et fraise.
+    '<path fill="#cb4b42" stroke="#a23331" stroke-width="1" d="M20 15c-10-6-19 0-18 10 1 9 8 18 14 16l5-2 5 2c7 1 16-16 12-23-4-7-11-6-18-3z"/>'
+    '<path stroke="#6b442d" stroke-linecap="round" stroke-width="2" d="M21 16q-1-6 2-11"/>'
+    '<path fill="#46854a" d="M22 14c1-8 7-11 13-11-1 7-5 11-13 11z"/>'
+    '<circle cx="47" cy="27" r="15" fill="#ed9439"/><circle cx="47" cy="27" r="12" fill="#ffc76d" stroke="#fff1d2" stroke-width="1.7"/>'
+    '<path fill="none" stroke="#fff1d2" stroke-width="1.6" d="M35 27h24M47 15v24m-8.5-3.5 17-17m-17 0 17 17"/>'
+    '<path fill="#dc515b" stroke="#ac3542" stroke-width="1" d="M25 29c4-5 9-2 11 0 5-1 10 2 9 7-1 6-7 12-11 11-6-2-12-12-9-18z"/>'
+    '<path fill="#4b8c48" d="M30 30l-3-7 6 3 3-5 2 6 6-1-6 5-4-1-4 3z"/>'
+    '<path stroke="#ffe0a8" stroke-linecap="round" d="m30 35 1 1m5-2 1 1m-3 5 1 1m4-3 1 1"/>',
+
 )
 
 
@@ -81,7 +90,7 @@ def cartes_marche(colonne, derniers):
     for indice, dessin in enumerate(ILLUSTRATIONS, start=1):
         svg = quote(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48">{dessin}</svg>', safe="")
         images.append(
-            f'.st-key-panier_marche [role="radiogroup"] label:nth-child({indice})::before'
+            f'.st-key-panier_marche [role="radiogroup"] > :nth-child({indice}) > label::before'
             f'{{background-image:url("data:image/svg+xml,{svg}");}}'
         )
     st.html("""
@@ -104,6 +113,7 @@ def cartes_marche(colonne, derniers):
     .st-key-panier_marche [role="radiogroup"] label:has(input:checked) {
         background:#3e9b3a26; border-color:#1f5a2e; box-shadow:inset 0 0 0 1px #1f5a2e;
     }
+    .st-key-panier_marche [role="radiogroup"] label::before {height:3.85rem;}
     """ + "".join(images) + "</style>")
     return colonne.radio("Marché", list(SOURCES), horizontal=True, key="panier_marche",
                          format_func=lambda m: marche_en_bref(m, derniers))
@@ -232,6 +242,7 @@ def presenter_recherche(mot, catalogue, historiques, marche, jours):
         st.caption("Saisis un nom pour afficher les articles à ajouter.")
         return
     mots = sans_accents(mot).split()
+    mots = [m[:-1] if m.endswith("eaux") else m for m in mots]
     if not mots:
         st.info("Saisis des lettres ou des chiffres pour rechercher un produit.")
         return
@@ -250,17 +261,16 @@ def presenter_recherche(mot, catalogue, historiques, marche, jours):
             continue
         visibles = True
         st.markdown(f"**{autre} · {date.fromisoformat(jours[autre]):%d/%m/%Y}**")
-        for i, (ref, (prix, ligne)) in enumerate(correspondances[:8]):
+        for i, (ref, (prix, ligne)) in enumerate(correspondances):
             libelle, ajout = st.columns([4, 1], vertical_alignment="center")
             libelle.write(descriptif(ligne))
             libelle.caption(f"{ref} · {euros(prix)}/kg")
             ajout.button(
-                "Ajouté" if ref in panier else "Ajouter", key=f"panier_ajout:{autre}:{i}:{ref}",
+                "Ajouté" if ref in panier else "Ajouter", type="tertiary",
+                key=f"panier_ajout:{autre}:{i}:{ref}",
                 disabled=ref in panier, on_click=panier.__setitem__, args=(ref, (autre, signature(ligne))),
                 help=f"Ajouter {ref} depuis {autre}",
             )
-        if len(correspondances) > 8:
-            st.caption("Affichage des 8 premiers résultats. Précise la recherche pour en voir d’autres.")
     if archives:
         st.info("Repéré à d’autres dates : " + ", ".join(archives) + ". Change la période pour voir les cotations.")
     if not visibles and not archives:
@@ -365,15 +375,48 @@ def afficher():
     catalogue = {m: index_cotation(historiques[m], jours[m]) for m in SOURCES}
     panier = st.session_state.setdefault("panier_articles", {})
     total = st.empty()
-    mot = st.text_input("Rechercher un produit dans les trois marchés", placeholder="Ex. kiwi, poireau ou framboise")
-    presenter_recherche(mot, catalogue, historiques, marche, jours)
+    produits = sorted({str(nom) for df in historiques.values()
+                       for nom in df["produit"].dropna().unique() if str(nom).strip()}, key=sans_accents)
+    mot = st.selectbox("Rechercher un produit dans les trois marchés", produits, index=None,
+                       placeholder="Ex. kiwi, poireau ou framboise", accept_new_options=True,
+                       format_func=lambda nom: f"{nom} · {nom}x" if nom.endswith("eau") else nom,
+                       key="panier_recherche_suggestions")
+    st.html("""
+    <style>
+    .st-key-panier_resultats,
+    .st-key-panier_resultats [data-testid="stVerticalBlock"] {gap:.26rem;}
+    .st-key-panier_resultats [data-testid="stHorizontalBlock"] {padding:.1rem 0;}
+    .st-key-panier_resultats [data-testid="stBaseButton-tertiary"],
+    .st-key-panier_lignes [data-testid="stBaseButton-tertiary"] {
+        color:#526655; min-height:1.55rem; padding:.06rem .32rem; font-size:.82rem;
+    }
+    .st-key-panier_resultats [data-testid="stBaseButton-tertiary"]:hover,
+    .st-key-panier_lignes [data-testid="stBaseButton-tertiary"]:hover {
+        color:#1f5a2e; background:#3e9b3a12; text-decoration:underline;
+    }
+    </style>
+    """)
+    if mot:
+        with st.container(height=245, border=True, key="panier_resultats"):
+            presenter_recherche(mot, catalogue, historiques, marche, jours)
+    else:
+        presenter_recherche(mot, catalogue, historiques, marche, jours)
     if not panier:
         st.info("Ajoute un article depuis la recherche pour commencer le panier.")
         return
     st.caption("Chaque clic sur + ou − change le poids de 0,5 KG. Repères au kilo : 🟢 < 5 € · "
                "🟡 5 à < 10 € · 🟠 10 à < 20 € · 🔴 20 € et plus.")
     quantites, prix = {}, {}
-    with st.container(height=320, border=True):
+    quantites_mem = st.session_state.setdefault("panier_quantites", {})
+
+    def retenir_quantite(ref, cle):
+        quantites_mem[ref] = st.session_state[cle]
+
+    def retirer_article(ref):
+        panier.pop(ref, None)
+        quantites_mem.pop(ref, None)
+        st.session_state.pop(f"panier_kg:{ref}", None)
+    with st.container(height=320, border=True, key="panier_lignes"):
         for ref, choix in panier.items():
             article, quantite, cout = st.columns([3, 2, 1.8], vertical_alignment="center")
             offre = offre_panier(catalogue, marche, ref, choix)
@@ -381,12 +424,19 @@ def afficher():
             article.write(descriptif(ligne) if ligne else ref)
             if ligne:
                 article.caption(ref)
-            article.button("Retirer", key=f"panier_retire:{ref}", on_click=panier.pop, args=(ref,), help=f"Retirer {ref}")
-            kg = quantite.number_input(f"Quantité de {ref} (kg)", min_value=0.1, value=1.0, step=0.5,
-                                       format="%.2f", key=f"panier_kg:{ref}", label_visibility="collapsed")
-            quantites[ref] = kg
+            article.button("Retirer", type="tertiary", key=f"panier_retire:{ref}",
+                           on_click=retirer_article, args=(ref,), help=f"Retirer {ref}")
+            cle = f"panier_kg:{ref}"
+            st.session_state.setdefault(cle, quantites_mem.get(ref, 1.0))
+            kg = quantite.number_input(f"Quantité de {ref} (kg)", min_value=0.1, step=0.5,
+                                       format="%.2f", key=cle, label_visibility="collapsed",
+                                       on_change=retenir_quantite, args=(ref, cle))
+            quantites[ref] = quantites_mem[ref] = kg
             if not offre:
                 cout.write("Prix indisponible")
+                autres = [m for m in SOURCES if m != marche and offre_panier(catalogue, m, ref, choix)]
+                if autres:
+                    cout.caption("Prix disponible : " + ", ".join(autres) + ".")
                 continue
             valeur = prix[ref] = offre[0]
             au_kilo = round(valeur, 2)
