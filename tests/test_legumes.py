@@ -84,6 +84,13 @@ def test_mise_a_jour():
     # Rien renvoyé du tout (erreur réseau) : la page est à redemander
     vide = pd.DataFrame(columns=["date_demandee", "date_debut"])
     assert pages_pas_encore_publiees(vide, [date(2026, 11, 24)]) == [date(2026, 11, 24)]
+    # Marché mensuel (155) : la page de novembre est bonne pour toute date de novembre,
+    # mais pas pour une date de décembre (décembre pas encore publié)
+    mensuel = pd.DataFrame({"date_demandee": ["23-11-26", "07-12-26"], "date_debut": ["2026-11-01", "2026-11-01"]})
+    assert pages_pas_encore_publiees(mensuel, [date(2026, 11, 23), date(2026, 12, 7)], mensuel=True) == [date(2026, 12, 7)]
+    # Marché publié tous les 15 jours (153) : la page du 13/11 demandée le 23/11 est un doublon, à ignorer
+    quinze = pd.DataFrame({"date_demandee": ["16-11-26", "23-11-26"], "date_debut": ["2026-11-13", "2026-11-13"]})
+    assert pages_pas_encore_publiees(quinze, [date(2026, 11, 16), date(2026, 11, 23)]) == [date(2026, 11, 23)]
 
     # Fusion : pas de doublon, la version la plus récente gagne, l'ordre des colonnes est gardé
     ancien = pd.DataFrame({

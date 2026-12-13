@@ -37,12 +37,27 @@ from common.nettoyage import nettoyer  # noqa: E402
 from common.scraper_rnm import DOSSIER_CACHE, recuperer_historique  # noqa: E402
 
 # Fichier propre -> marchés RNM qu'il contient (voir README, « Qui fait quoi »)
+# Un fichier absent est ignoré : chacun lance d'abord sa collecte complète. Si votre fichier a un
+# autre nom, changez-le ici (et prévenez la personne 2).
 SOURCES = {
-    "gms_fruits.csv": [2503],         # personne 1
-    "gms_legumes.csv": [2502],        # personne 2
-    "bio_magasins.csv": [3026, 3027],  # personne 3
-    "rungis.csv": [123],              # personne 4
+    # Détail
+    "gms_fruits.csv": [2503],                       # personne 1
+    "gms_viande.csv": [2501],                       # personne 1
+    "gms_legumes.csv": [2502],                      # personne 2
+    "bio_magasins.csv": [3026, 3027, 3028, 3029],   # personne 3 (fruits, légumes, lait-œufs, viande bio)
+    "gms_lait_oeufs.csv": [2504],                   # personne 3
+    "gms_poisson.csv": [2500],                      # personne 5
+    # Grossistes
+    "rungis.csv": [123],                            # personne 4
+    "grossistes_fruits_legumes.csv": [95, 97, 108, 30, 71, 52, 110, 31, 27, 66,
+                                      3002, 201, 513, 26],  # personne 4 (autres villes et bio)
+    "rungis_viande.csv": [162, 157, 159, 168, 153, 158, 156],  # personne 2
+    "rungis_poisson.csv": [121, 502, 503, 504, 505],           # personne 2
+    "grossistes_oeufs_laitiers_fleurs.csv": [1458, 155, 3017, 122],  # personne 1
 }
+
+# Marchés publiés une fois par mois : une page est bonne si elle est du même mois que la date demandée
+MARCHES_MENSUELS = {155, 3017}
 
 CLE = ["date_debut", "code_marche", "libelle_brut"]  # une ligne de prix unique (common/schema.md)
 PAS_EN_JOURS = 7  # une page par semaine, comme les collectes complètes
@@ -68,7 +83,7 @@ def dates_a_demander(derniere_date, aujourd_hui, pas=PAS_EN_JOURS):
     return dates
 
 
-def pages_pas_encore_publiees(brut, dates_demandees):
+def pages_pas_encore_publiees(brut, dates_demandees, mensuel=False):
     """Les dates demandées pour lesquelles le site n'a pas renvoyé la bonne semaine.
 
     Quand la semaine n'est pas encore publiée, le site renvoie sans prévenir une semaine
@@ -81,7 +96,10 @@ def pages_pas_encore_publiees(brut, dates_demandees):
         texte = jour.strftime("%d-%m-%y")
         lignes = brut[brut["date_demandee"] == texte] if len(brut) else brut
         affichees = pd.to_datetime(lignes["date_debut"]).dt.date if len(lignes) else []
-        bonne = any(jour - timedelta(days=6) <= d <= jour for d in affichees)
+        if mensuel:  # page du 1er du mois : bonne si c'est le mois demandé
+            bonne = any((d.year, d.month) == (jour.year, jour.month) for d in affichees)
+        else:
+            bonne = any(jour - timedelta(days=6) <= d <= jour for d in affichees)
         if not bonne:
             a_effacer.append(jour)
     return a_effacer
@@ -144,7 +162,7 @@ def mettre_a_jour_fichier(nom_fichier, codes, aujourd_hui, simulation=False):
             continue
 
         brut = recuperer_historique(code, dates[0].isoformat(), dates[-1].isoformat(), PAS_EN_JOURS)
-        for jour in pages_pas_encore_publiees(brut, dates):
+        for jour in pages_pas_encore_publiees(brut, dates, mensuel=code in MARCHES_MENSUELS):
             fichier_cache = os.path.join(DOSSIER_CACHE, f"{code}_{jour.strftime('%d-%m-%y')}.html")
             if os.path.exists(fichier_cache):
                 os.remove(fichier_cache)

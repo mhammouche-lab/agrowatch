@@ -14,7 +14,12 @@ import re
 
 import pandas as pd
 
-TVA_FRUITS_LEGUMES = 0.055  # TVA à 5,5 % sur les fruits et légumes
+TVA_FRUITS_LEGUMES = 0.055  # TVA à 5,5 % sur les produits alimentaires (fruits, légumes, viande, poisson, œufs...)
+TVA_FLEURS = 0.10           # TVA à 10 % sur les fleurs et plantes ornementales
+CODES_FLEURS = {122, 170, 600}  # marchés RNM de fleurs (Rungis 122 et 170, muguet nantais 600)
+
+# Lignes qui ne sont pas des prix : par exemple "PORC I.M.R.2003 (indice)" (une base 100)
+MOTIF_PAS_UN_PRIX = re.compile(r"\bindice\b", re.IGNORECASE)
 
 # Provenances qu'on sait reconnaître. On cherche la plus longue d'abord.
 PROVENANCES_FRANCE = [
@@ -32,7 +37,8 @@ PROVENANCES_IMPORT = [
 # Unité écrite entre parenthèses : "(la pièce)", "(le cdt 4)", "(les 5 fruits)"...
 # Toute parenthèse qui commence par le / la / les / l' donne l'unité du prix.
 # Les autres parenthèses, comme "(hors Victoria)" ou "(hors Fr.)", ne sont pas des unités.
-MOTIF_UNITE = re.compile(r"\((?:les|le|la|l')\s*([^)]*)\)", re.IGNORECASE)
+# Il faut un espace après le / la / les (ou une apostrophe après l') : "(langue)" n'est pas une unité.
+MOTIF_UNITE = re.compile(r"\((?:(?:les|le|la)\s+|l')\s*([^)]*)\)", re.IGNORECASE)
 
 # Conditionnements : nom affiché -> motif cherché ("barq." = barquette)
 CONDITIONNEMENTS = {
@@ -50,17 +56,20 @@ def _nom_unite(texte_unite):
     return texte_unite
 
 
-def decouper_libelle(libelle):
+def decouper_libelle(libelle, unite_defaut="kg"):
     """Découpe un libellé RNM en morceaux.
 
     "CAROTTE France lavée biologique" ->
         produit="carotte", variete="", provenance="France", origine="France",
         bio=True, conditionnement="", unite="kg"
+
+    unite_defaut : l'unité écrite en haut du tableau ("100 pièces" pour les œufs de Rungis,
+    "10 tiges" pour les fleurs). Une unité écrite dans le libellé reste prioritaire.
     """
     texte = " ".join(libelle.split())
 
-    # 1. Unité : par défaut le kg, sauf mention entre parenthèses
-    unite = "kg"
+    # 1. Unité : celle de l'en-tête du tableau (le kg le plus souvent), sauf mention entre parenthèses
+    unite = _nom_unite(unite_defaut) if unite_defaut else "kg"
     trouve = MOTIF_UNITE.search(texte)
     if trouve:
         unite = _nom_unite(trouve.group(1))
@@ -119,13 +128,22 @@ def nettoyer(df_brut):
     """Transforme le CSV brut du scraper en table propre (format de common/schema.md)."""
     df = df_brut.copy()
 
-    # Découper chaque libellé et ajouter les nouvelles colonnes
-    morceaux = df["libelle_brut"].apply(decouper_libelle).apply(pd.Series)
+    # Retirer les lignes qui ne sont pas des prix (indices)
+    df = df[~df["libelle_brut"].str.contains(MOTIF_PAS_UN_PRIX, na=False)]
+
+    # Découper chaque libellé et ajouter les nouvelles colonnes.
+    # L'unité de l'en-tête (unite_page) sert d'unité par défaut ; vide -> kg, comme avant.
+    unites_page = df["unite_page"] if "unite_page" in df else pd.Series("kg", index=df.index)
+    morceaux = pd.DataFrame(
+        [decouper_libelle(libelle, unite if isinstance(unite, str) and unite else "kg")
+         for libelle, unite in zip(df["libelle_brut"], unites_page)],
+        index=df.index, columns=["produit", "variete", "provenance", "origine", "bio", "conditionnement", "unite"])
     df = pd.concat([df, morceaux], axis=1)
 
-    # Prix TTC au kg : seulement si le prix est bien au kg
+    # Prix TTC au kg : seulement si le prix est bien au kg. TVA à 10 % pour les fleurs, 5,5 % sinon.
     est_au_kg = df["unite"] == "kg"
-    coef = df["taxe"].map({"TTC": 1.0, "HT": 1 + TVA_FRUITS_LEGUMES})
+    tva = df["code_marche"].astype(int).isin(CODES_FLEURS).map({True: TVA_FLEURS, False: TVA_FRUITS_LEGUMES})
+    coef = (1 + tva).where(df["taxe"] == "HT", 1.0).where(df["taxe"].isin(["HT", "TTC"]))
     df["prix_ttc_kg"] = (df["prix_moyen"] * coef).where(est_au_kg).round(2)
 
     df["date_debut"] = pd.to_datetime(df["date_debut"])
