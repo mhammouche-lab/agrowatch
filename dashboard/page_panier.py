@@ -84,7 +84,7 @@ ILLUSTRATIONS = (
 )
 
 
-def cartes_marche(colonne, derniers):
+def cartes_marche(colonne):
     """Sélecteur natif : clic sur la carte ou navigation au clavier."""
     images = []
     for indice, dessin in enumerate(ILLUSTRATIONS, start=1):
@@ -115,8 +115,7 @@ def cartes_marche(colonne, derniers):
     }
     .st-key-panier_marche [role="radiogroup"] label::before {height:3.85rem;}
     """ + "".join(images) + "</style>")
-    return colonne.radio("Marché", list(SOURCES), horizontal=True, key="panier_marche",
-                         format_func=lambda m: marche_en_bref(m, derniers))
+    return colonne.radio("Marché", list(SOURCES), horizontal=True, key="panier_marche")
 
 
 def fichier_marche(marche):
@@ -277,6 +276,65 @@ def presenter_recherche(mot, catalogue, historiques, marche, jours):
         st.info("Produit introuvable dans les marchés consultés.")
 
 
+def cotations_periode(historiques, bornes, *, mots=(), panier=None):
+    deb, fin = (j.isoformat() for j in bornes)
+    resultats = []
+    for marche, df in historiques.items():
+        extrait = df.loc[df["date_debut"].between(deb, fin)]
+        refs = set(panier) if panier is not None else rechercher(extrait, mots)
+        extrait = extrait.loc[extrait["libelle_brut"].isin(refs)].drop_duplicates(
+            ["date_debut", "libelle_brut"], keep=False,
+        )
+        for ligne in extrait.to_dict("records"):
+            prix = pd.to_numeric(ligne["prix_ttc_kg"], errors="coerce")
+            if not prix_positive(prix):
+                continue
+            ref = ligne["libelle_brut"]
+            identite = signature(ligne)
+            if panier is not None:
+                source, attendue = panier[ref]
+                if not (identite == attendue and (marche == source or attendue is not None)):
+                    continue
+            resultats.append((ligne["date_debut"], marche, ref, float(prix), identite))
+    return sorted(resultats, key=lambda ligne: ligne[:3], reverse=True)
+
+
+def tableau_periode(cotations, quantites=None):
+    lignes = []
+    for jour, marche, ref, prix, _ in cotations:
+        ligne = {"Date du relevé": date.fromisoformat(jour), "Marché": marche,
+                 "Référence RNM": ref, "Prix TTC / kg": prix}
+        if quantites is not None:
+            ligne["Coût de l’article"] = montant_ligne(quantites[ref], prix)
+        lignes.append(ligne)
+    st.dataframe(pd.DataFrame(lignes), hide_index=True, width="stretch", height=245,
+                 column_config={"Date du relevé": st.column_config.DateColumn(format="DD/MM/YYYY"),
+                                "Prix TTC / kg": st.column_config.NumberColumn(format="%.2f €"),
+                                "Coût de l’article": st.column_config.NumberColumn(format="%.2f €")})
+
+
+def recherche_periode(mot, historiques, bornes, panier):
+    mots = [m[:-1] if m.endswith("eaux") else m for m in sans_accents(mot).split()]
+    cotations = cotations_periode(historiques, bornes, mots=mots) if mots else []
+    if not cotations:
+        st.info("Aucune cotation exploitable pour cette recherche sur la période choisie.")
+        return
+    nombre = f"{len(cotations):,}".replace(",", " ")
+    st.caption(f"{nombre} cotation(s) sur la période, tous marchés confondus.")
+    tableau_periode(cotations)
+    choix = {}
+    for _, marche, ref, _, identite in cotations:
+        choix.setdefault((marche, ref), identite)
+    disponibles = sorted(cle for cle in choix if cle[1] not in panier)
+    if disponibles:
+        selection = st.selectbox("Référence à ajouter", disponibles, index=None,
+                                 format_func=lambda cle: f"{cle[1]} · {cle[0]}")
+        if selection:
+            marche, ref = selection
+            st.button("Ajouter", type="tertiary", key="panier_ajout_periode",
+                      on_click=panier.__setitem__, args=(ref, (marche, choix[selection])))
+
+
 def comparer_panier(panier, quantites, catalogue, jours):
     if not panier:
         return
@@ -323,15 +381,15 @@ def afficher():
     dates = {m: sorted(df["date_debut"].unique(), reverse=True) for m, df in historiques.items()}
     derniers = {m: jours[0] if jours else None for m, jours in dates.items()}
     colonne_marche, colonne_date = st.columns([3, 2])
-    marche = cartes_marche(colonne_marche, derniers)
+    marche = cartes_marche(colonne_marche)
     if marche in pilotes:
         st.warning("Mode pilote : échantillon de novembre 2026, pas un prix actuel.")
     if not dates[marche]:
         st.info("Données indisponibles pour ce marché.")
 
     cible = st.session_state.get("panier_date") or derniers[marche] or next((j for j in derniers.values() if j), None)
-    jours = {m: jour_cote(dates[m], cible) for m in SOURCES}
-    jour = jours[marche]
+    bornes = ()
+    mode = "Date"
     if cible:
         st.session_state["panier_date"] = cible
         st.session_state["panier_calendrier"] = date.fromisoformat(cible)
@@ -355,12 +413,36 @@ def afficher():
         calendrier = colonne_date.container(border=True, key="panier_carte_calendrier")
         calendrier.markdown("#### 📅 Période des prix")
         periode = dates[marche]
-        calendrier.date_input(
-            "Date choisie", min_value=date.fromisoformat(min(cible, periode[-1] if periode else cible)),
-            max_value=date.fromisoformat(max(cible, periode[0] if periode else cible)),
-            format="DD/MM/YYYY", key="panier_calendrier", on_change=choisir_date,
-            help="Choisissez une date dans le calendrier ou saisissez-la au format JJ/MM/AAAA.",
-        )
+        mode = calendrier.radio("Choix de la période", ("Date", "Période"),
+                                horizontal=True, label_visibility="collapsed",
+                                key="panier_mode_periode")
+        if mode == "Période":
+            ensemble = [j for relevés in dates.values() for j in relevés]
+            bornes = calendrier.date_input(
+                "Dates de début et de fin", value=(),
+                min_value=date.fromisoformat(min(ensemble)), max_value=date.fromisoformat(max(ensemble)),
+                format="DD/MM/YYYY", key="panier_intervalle",
+                help="Cliquez sur le premier jour puis sur le dernier.",
+            )
+            if len(bornes) == 2:
+                deb, fin = (j.isoformat() for j in bornes)
+                dates = {m: [j for j in ds if deb <= j <= fin] for m, ds in dates.items()}
+                cible = next(iter(dates[marche]), fin)
+                n = sum(len(ds) for ds in dates.values())
+                calendrier.caption(f"{n} relevé(s) de marché du {bornes[0]:%d/%m/%Y} au {bornes[1]:%d/%m/%Y}.")
+            else:
+                calendrier.caption("Choisis un début et une fin pour afficher les cotations.")
+        else:
+            calendrier.date_input(
+                "Date choisie", min_value=date.fromisoformat(min(cible, periode[-1] if periode else cible)),
+                max_value=date.fromisoformat(max(cible, periode[0] if periode else cible)),
+                format="DD/MM/YYYY", key="panier_calendrier", on_change=choisir_date,
+                help="Choisissez une date dans le calendrier ou saisissez-la au format JJ/MM/AAAA.",
+            )
+
+    jours = {m: jour_cote(dates[m], cible) for m in SOURCES}
+    jour = jours[marche]
+    if cible and mode == "Date":
         if jour is None:
             calendrier.info("Aucune cotation cette semaine.")
         else:
@@ -396,7 +478,11 @@ def afficher():
     }
     </style>
     """)
-    if mot:
+    if mode == "Période" and len(bornes) != 2:
+        return
+    if mot and bornes:
+        recherche_periode(mot, historiques, bornes, panier)
+    elif mot:
         with st.container(height=245, border=True, key="panier_resultats"):
             presenter_recherche(mot, catalogue, historiques, marche, jours)
     else:
@@ -404,6 +490,11 @@ def afficher():
     if not panier:
         st.info("Ajoute un article depuis la recherche pour commencer le panier.")
         return
+    if bornes:
+        st.caption(
+            f"Le total du panier utilise le dernier relevé de {marche} dans la période : {date.fromisoformat(jour):%d/%m/%Y}."
+            if jour else f"Aucun relevé de {marche} sur cette période. Aucun total n’est calculé pour ce marché."
+        )
     st.caption("Chaque clic sur + ou − change le poids de 0,5 KG. Repères au kilo : 🟢 < 5 € · "
                "🟡 5 à < 10 € · 🟠 10 à < 20 € · 🔴 20 € et plus.")
     quantites, prix = {}, {}
@@ -462,6 +553,13 @@ def afficher():
         st.caption("Médiane des prix hebdomadaires de la même référence sur ce marché, à ± 2 semaines "
                    "de la période choisie, sur les années précédentes. Minimum : 8 semaines distinctes "
                    "sur au moins 3 ans. Les prix ambigus ou manquants ne sont pas estimés.")
+    if bornes:
+        with st.expander("Toutes les cotations de mes articles sur la période", expanded=True):
+            cotations = cotations_periode(historiques, bornes, panier=panier)
+            if cotations:
+                tableau_periode(cotations, quantites)
+            else:
+                st.info("Aucune cotation exploitable pour ces articles sur la période.")
     comparer_panier(panier, quantites, catalogue, jours)
 
 
