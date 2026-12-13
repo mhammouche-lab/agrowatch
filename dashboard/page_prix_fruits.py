@@ -2,7 +2,7 @@
 Page « Prix des fruits » du dashboard (personne 1).
 
 Lancer la page seule (depuis le dossier du projet, après  python common/base.py) :
-    python -m streamlit run dashboard/page_prix_fruits.py
+    streamlit run dashboard/page_prix_fruits.py
 
 Dans l'application complète (dashboard/app.py, personne 5) :
     from dashboard.page_prix_fruits import afficher
@@ -13,11 +13,14 @@ prix en € TTC le kg uniquement. Style : dashboard/theme.py et .streamlit/confi
 """
 
 import os
+import sys
 
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from common.base import CHEMIN_BASE, lire_prix
 from dashboard.theme import (ECHELLE_PRIX, ENCRE_CLAIRE, appliquer_theme, cotes, couleurs_pour,
@@ -223,12 +226,11 @@ def afficher():
             "et le bon moment pour les acheter.")
 
     if not os.path.exists(CHEMIN_BASE):
-        st.error("La base n'existe pas encore. Dans le terminal, lancez : `python common/base.py`")
+        st.warning("Données de prix indisponibles pour le moment.")
         return
     df, semaines_par_annee = charger()
     if df.empty:
-        st.warning("Aucun prix de fruits dans la base : ajoutez `data/clean/gms_fruits.csv` "
-                   "puis relancez `python common/base.py`.")
+        st.warning("Données de prix des fruits indisponibles pour le moment.")
         return
     date_donnees = pd.to_datetime(df["date_recuperation"]).max().strftime("%d/%m/%Y")
 

@@ -1,27 +1,31 @@
-# Thème commun du dashboard AgroWatch : style « bulletin de marché »
-# (papier crème, titres à empattements, vert profond et terre cuite).
-# Les couleurs des graphiques Plotly sont dans dashboard/theme.py.
+# Thème commun du dashboard AgroWatch : style « motifs agricoles à plat » :
+# aplats de vert forêt, vert feuille et jaune tournesol, sans dégradé ni ombre.
+# Les couleurs des graphiques Plotly et le CSS sont dans dashboard/theme.py.
 
 [theme]
 base = "light"
-primaryColor = "#2F5D3A"            # vert feuille : boutons, curseurs, liens
-backgroundColor = "#F7F3EA"         # papier crème
-secondaryBackgroundColor = "#EDE6D6"
-textColor = "#2A2622"               # encre brun-noir
-borderColor = "#D8CFBC"
+primaryColor = "#3E9B3A"            # vert feuille : boutons, curseurs, liens
+backgroundColor = "#FBF8EF"         # crème très léger
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#15301F"               # vert-noir
+borderColor = "#E4E6D8"
 showWidgetBorder = true
-baseRadius = "4px"
-buttonRadius = "4px"
-font = "sans-serif"
-headingFont = "serif"
-headingFontWeights = [600, 600, 600, 600, 600, 600]
-linkColor = "#2F5D3A"
-redColor = "#B5562B"                # terre cuite : plus cher
-greenColor = "#4F7F52"              # sauge : moins cher
-showSidebarBorder = true
+baseRadius = "10px"
+buttonRadius = "8px"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+headingFont = "Poppins:https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap"
+headingFontWeights = [700, 700, 650, 600, 600, 600]
+linkColor = "#2E7A2B"
+redColor = "#D2622A"                # terre cuite : plus cher
+greenColor = "#3E9B3A"              # vert : moins cher
+showSidebarBorder = false
 
 [theme.sidebar]
-backgroundColor = "#EFE8D8"
+backgroundColor = "#0B4A24"         # vert forêt
+secondaryBackgroundColor = "#135A2E"
+textColor = "#EAF5E2"
+borderColor = "#1F6A38"
+primaryColor = "#F6B31B"            # jaune tournesol
 
 [browser]
 gatherUsageStats = false
