@@ -100,6 +100,7 @@ def main():
         ecrivain.writeheader()
         ecrivain.writerows(lignes)
     print(f"{len(lignes)} rappels enregistrés dans {FICHIER_SORTIE}")
+    print("Étape suivante (catégories propres) :  python scripts/normaliser_rappels.py")
 
 
 if __name__ == "__main__":

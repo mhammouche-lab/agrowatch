@@ -119,6 +119,37 @@ You can also open an address directly, for example http://127.0.0.1:8000/quand-a
 
 ---
 
+## New features (December 6)
+
+What was added, and where it lives:
+
+| Feature | Where | File |
+|---|---|---|
+| 7 clean risk types (`type_risque`) and product families (`famille`) | everywhere | `api/categories.py` |
+| Week 2 deliverable: write these columns into `data/clean/rappels.csv` | terminal | `scripts/normaliser_rappels.py` |
+| "Ce que disent les rappels": key numbers computed from the data | Accueil | `api/calculs.py` (`faits_rappels`) |
+| "Par où commencer ?" cards linking to each question and the simulator | Accueil | `dashboard/app.py` |
+| "Les bons plans du mois" (only once price data is loaded) | Accueil | `dashboard/app.py` |
+| Period slider (two handles), trend chart with a smoothing slider (count or %) | Rappels | `dashboard/page_rappels.py` |
+| Clickable bar charts (risk type, product family) that filter the recall list | Rappels | `dashboard/page_rappels.py` |
+| Compare two periods (which risks grew or shrank, in percentage points) | Rappels | `dashboard/page_rappels.py` |
+| Shopping-list check, recall cards with official photo, CSV download | Rappels | `dashboard/page_rappels.py`, `dashboard/composants.py` |
+| Simulator: wholesale price and markup sliders, waterfall, real weeks scatter, cost by month | Simulateur | `dashboard/page_simulateur.py` |
+| Modern look: neutral background, white cards with soft shadows, slim sidebar, top bar with search, motif banner with an info card, underlined tabs, pastel pills (CSS layer on top of the team theme) | all pages | `dashboard/habillage.py` |
+| API: `/rappels/faits`, `type_risque` filter on `/rappels`, types and families in `/rappels/stats` | API | `api/main.py` |
+
+Run, from the project folder:
+
+```bash
+.venv/bin/python scripts/normaliser_rappels.py   # adds type_risque + famille to the CSV
+.venv/bin/python tests/test_categories.py        # should print "Tous les tests des catégories passent."
+.venv/bin/streamlit run dashboard/app.py
+```
+
+The categories are keyword rules, so a few products land in the wrong family. To fix one, add a
+keyword to the right list in `api/categories.py` and run the normalise script again.
+`dashboard/theme.py`, `.streamlit/config.toml` and `common/` were not modified.
+
 ## How the numbers are calculated (for the slides)
 
 - **Gap wholesale → shelf**: for each product and each week, the median price at Rungis (converted from HT to TTC × 1.055 by `nettoyer()`) is compared with the median shelf price in supermarkets. Conventional only, prices per kg only. Rungis is daily and supermarkets weekly, so both are matched on the **Monday of the week**. "Coefficient × 2.0" = twice as expensive on the shelf. **Always say: this gap is not the shop's margin** (transport, losses, wages).

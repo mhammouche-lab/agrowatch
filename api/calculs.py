@@ -27,6 +27,7 @@ DOSSIER_PROJET = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, DOSSIER_PROJET)
 
 from common.base import CHEMIN_BASE, lire_prix  # noqa: E402
+from api.categories import ajouter_categories  # noqa: E402
 
 FICHIER_RAPPELS = os.path.join(DOSSIER_PROJET, "data", "clean", "rappels.csv")
 
@@ -252,11 +253,14 @@ def rappels_existent():
     return os.path.exists(FICHIER_RAPPELS)
 
 
-def rappels(depuis=None, jusqu_a=None, texte=None, motif=None):
+def rappels(depuis=None, jusqu_a=None, texte=None, motif=None, type_risque=None):
     """Les rappels de data/clean/rappels.csv, du plus récent au plus ancien.
 
     texte : cherche dans le produit et la marque (sans tenir compte des majuscules)
-    motif : cherche dans le motif du rappel"""
+    motif : cherche dans le motif du rappel
+    type_risque : une des 7 familles de api/categories.py, ex. « Pesticides »
+
+    Les colonnes type_risque et famille (api/categories.py) sont ajoutées si besoin."""
     if not rappels_existent():
         raise FileNotFoundError(f"{FICHIER_RAPPELS} absent : lancez  python scripts/api_rappels.py")
     df = pd.read_csv(FICHIER_RAPPELS, encoding="utf-8-sig", dtype=str).fillna("")
@@ -264,6 +268,7 @@ def rappels(depuis=None, jusqu_a=None, texte=None, motif=None):
     # anciens fichiers : la colonne s'appelait « risques »
     if "risque" not in df.columns and "risques" in df.columns:
         df = df.rename(columns={"risques": "risque"})
+    df = ajouter_categories(df)  # colonnes type_risque et famille (api/categories.py)
     if depuis:
         df = df[df["date_publication"] >= pd.to_datetime(depuis)]
     if jusqu_a:
@@ -274,6 +279,8 @@ def rappels(depuis=None, jusqu_a=None, texte=None, motif=None):
         df = df[cherche]
     if motif:
         df = df[df["motif"].str.contains(motif, case=False, regex=False)]
+    if type_risque:
+        df = df[df["type_risque"].str.lower() == type_risque.lower()]
     return df.sort_values("date_publication", ascending=False).reset_index(drop=True)
 
 
@@ -294,4 +301,59 @@ def stats_rappels(df, top=10):
         "motifs": compter("motif"),
         "risques": compter("risque"),
         "marques": compter("marque"),
+        "types_risque": compter("type_risque"),
+        "familles": compter("famille"),
     }
+
+
+def faits_rappels(df):
+    """Les enseignements clés des rappels, calculés à partir des données.
+
+    Renvoie une liste de dicts {chiffre, texte} : le chiffre s'affiche en grand,
+    le texte l'explique. Si les données changent, les phrases changent aussi."""
+    faits = []
+    df = df.dropna(subset=["date_publication"])
+    if len(df) < 10:
+        return faits
+
+    # 1. Le risque n°1
+    types = df["type_risque"].value_counts()
+    faits.append({"chiffre": f"{100 * types.iloc[0] / len(df):.0f} %",
+                  "texte": f"des rappels sont dus à : {types.index[0].lower()}. C'est la cause n°1."})
+
+    # 2. Les familles de produits où une cause domine nettement (plus de la moitié)
+    dominantes = []
+    for famille, groupe in df.groupby("famille"):
+        if famille == "Autres" or len(groupe) < 10:
+            continue
+        top = groupe["type_risque"].value_counts()
+        part = top.iloc[0] / len(groupe)
+        if part >= 0.5:
+            dominantes.append((part, famille, top.index[0], top.iloc[0], len(groupe)))
+    for part, famille, cause, n, total in sorted(dominantes, reverse=True):
+        faits.append({"chiffre": f"{100 * part:.0f} %",
+                      "texte": f"des rappels « {famille.lower()} » viennent de : {cause.lower()} "
+                               f"({n} sur {total})."})
+
+    # 3. L'évolution entre la première et la dernière année complète
+    par_an = df.groupby(df["date_publication"].dt.year).size()
+    completes = par_an[par_an.index < df["date_publication"].max().year]
+    if df["date_publication"].min().month > 1:      # première année incomplète : on l'enlève
+        completes = completes.iloc[1:]
+    if len(completes) >= 2:
+        hausse = 100 * (completes.iloc[-1] / completes.iloc[0] - 1)
+        faits.append({"chiffre": f"{hausse:+.0f} %".replace("-", "−"),
+                      "texte": f"d'évolution du nombre de rappels entre {completes.index[0]} ({completes.iloc[0]}) "
+                               f"et {completes.index[-1]} ({completes.iloc[-1]})."})
+
+    # 4. Le rythme
+    semaines = max((df["date_publication"].max() - df["date_publication"].min()).days / 7, 1)
+    faits.append({"chiffre": f"{len(df) / semaines:.1f}".replace(".", ","),
+                  "texte": "rappels de fruits ou légumes par semaine en moyenne, en France."})
+
+    # 5. Le mois de l'année où il y a le plus de rappels
+    par_mois = df.groupby(df["date_publication"].dt.month).size()
+    faits.append({"chiffre": MOIS[par_mois.idxmax() - 1].capitalize(),
+                  "texte": f"est le mois qui compte le plus de rappels, toutes années confondues "
+                           f"({par_mois.max()})."})
+    return faits

@@ -245,6 +245,7 @@ def quand_acheter(produit: str, stade: str = calculs.STADE_RAYON):
 def rappels(
     texte: Optional[str] = Query(None, description="Cherche dans le produit et la marque, ex. salade"),
     motif: Optional[str] = Query(None, description="Cherche dans le motif, ex. listeria"),
+    type_risque: Optional[str] = Query(None, description="Une famille de risque, ex. Pesticides"),
     depuis: Optional[date] = None,
     jusqu_a: Optional[date] = None,
     limite: int = Query(50, ge=1, le=5000),
@@ -252,7 +253,7 @@ def rappels(
     """Les rappels officiels (fruits et légumes), du plus récent au plus ancien,
     avec le lien vers la fiche officielle rappel.conso.gouv.fr."""
     verifier_rappels()
-    df = calculs.rappels(depuis, jusqu_a, texte, motif)
+    df = calculs.rappels(depuis, jusqu_a, texte, motif, type_risque)
     return {"nb_rappels": len(df), "source": calculs.SOURCES["rappels"],
             "rappels": en_json(df.head(limite))}
 
@@ -260,8 +261,21 @@ def rappels(
 @app.get("/rappels/stats", tags=["Question 3 : rappels"])
 def rappels_stats(depuis: Optional[date] = None, jusqu_a: Optional[date] = None,
                   top: int = Query(10, ge=1, le=50)):
-    """Total, rappels par mois, motifs, risques et marques les plus fréquents."""
+    """Total, rappels par mois, motifs, risques, marques, types de risque et familles de produits."""
     verifier_rappels()
     stats = calculs.stats_rappels(calculs.rappels(depuis, jusqu_a), top)
     stats["source"] = calculs.SOURCES["rappels"]
     return stats
+
+
+@app.get("/rappels/faits", tags=["Question 3 : rappels"])
+def rappels_faits():
+    """Des faits « Le saviez-vous ? » calculés à partir des rappels (ceux de l'accueil du dashboard)."""
+    verifier_rappels()
+    return {"faits": calculs.faits_rappels(calculs.rappels()), "source": calculs.SOURCES["rappels"]}
+
+
+# --- Avancées de l'équipe (personnes 2, 3 et 4) : voir api/routes_equipe.py ---
+from api import routes_equipe  # noqa: E402
+
+app.include_router(routes_equipe.routeur)
