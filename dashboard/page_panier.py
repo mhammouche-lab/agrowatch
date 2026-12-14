@@ -10,6 +10,7 @@ from urllib.parse import quote
 
 import pandas as pd
 import streamlit as st
+from dashboard import panier_etat as etat
 from dashboard.theme import appliquer_theme, en_tete
 
 
@@ -84,10 +85,77 @@ ILLUSTRATIONS = (
 )
 
 
-def cartes_marche(colonne):
-    """Sélecteur natif : clic sur la carte ou navigation au clavier."""
+@st.cache_resource(show_spinner="Lecture de l’historique des grossistes…", max_entries=2)
+def grossistes(chemin, modification):
+    colonnes = ["date_debut", "code_marche", "marche", "unite", "prix_ttc_kg", *CHAMPS_REFERENCE]
+    df = pd.read_csv(chemin, usecols=colonnes)
+    groupes = {}
+    for code, serie in df.groupby("code_marche", sort=True):
+        nom = "Rungis" if code == 123 else f"{serie['marche'].mode().iat[0]} ({code})"
+        groupes[nom] = serie.loc[serie.unite.eq("kg") & serie.libelle_brut.notna()].dropna(subset=["date_debut"])
+    return groupes
+
+
+
+NOMS_GROS = {
+    108: "Lille-Euralimentaire", 110: "Nantes", 27: "Strasbourg",
+    30: "Avignon-Cavaillon", 31: "Nice", 52: "Marseille", 66: "Toulouse",
+    71: "Bordeaux-Brienne", 95: "Lyon-Corbas légumes", 97: "Lyon-Corbas fruits",
+    201: "Rungis bio", 513: "Nantes bio", 26: "Strasbourg bio", 3002: "France bio",
+}
+TEINTES = (
+    ("#108470", "#b9e6d3"), ("#35699c", "#d0e6f4"), ("#a64f60", "#f7d8df"),
+    ("#af623c", "#fae2c7"), ("#907030", "#f9edc7"), ("#67539b", "#e7ddf6"),
+)
+
+
+def image_marche(nom):
+    if nom in SOURCES:
+        return ILLUSTRATIONS[list(SOURCES).index(nom)]
+    code = int(nom.rsplit("(", 1)[1][:-1])
+    i = list(NOMS_GROS).index(code) if code in NOMS_GROS else 0
+    fort, doux = TEINTES[i % len(TEINTES)]
+    bio = " bio" in nom.casefold()
+    toit = ("M9 22l13-10h20l13 10z", "M9 22q23-25 46 0z", "M9 22v-9l13 5 10-7 12 7 11-5v9z")[i // len(TEINTES) % 3]
+    facade = (f'<rect x="3" y="4" width="58" height="41" rx="14" fill="{doux}"/>'
+              f'<path d="{toit}" fill="{fort}"/>'
+              f'<path d="M12 23h40v15H12z" fill="#fffdf5" stroke="{fort}"/>'
+              f'<path d="M25 25h14v13H25zM15 26h7v7h-7zM42 26h7v7h-7z" fill="{fort}"/>')
+    feuille = '<path d="M49 42q-3-13 12-14 1 11-12 14z" fill="#397748"/><path d="M46 43l9-10" stroke="#fffdf5"/>'
+    if code in (95, 97):
+        accent = (ILLUSTRATIONS[1 if code == 95 else 2])
+        return facade + f'<g transform="translate(40 20) scale(.34)">{accent}</g>'
+    return facade + (feuille if bio else '<path d="M8 41h48" stroke="#5d5036" stroke-width="2" stroke-linecap="round"/>')
+
+
+def nom_carte(nom):
+    if nom in SOURCES:
+        return nom
+    code = int(nom.rsplit("(", 1)[1][:-1])
+    return NOMS_GROS.get(code, nom)
+
+
+def cartes_marche(colonne, historiques):
+    """Cartes radio natives dans une zone défilante indépendante."""
+    production = colonne.radio("Type de production", ["Tous", "Conventionnel", "Bio"],
+                               horizontal=True, key="panier_production")
+    visibles = [nom for nom, df in historiques.items()
+                if production == "Tous" or df["bio"].eq(production == "Bio").any()]
+    if not visibles:
+        colonne.info("Aucun marché disponible pour ce type de production.")
+        visibles = list(historiques)
+    actif = st.session_state.get("panier_marche_actif", "Rungis")
+    if actif not in visibles:
+        actif = visibles[0]
+    st.session_state["panier_marche_actif"] = actif
+    st.session_state["panier_marche"] = actif
+
+    def retenir_marche():
+        st.session_state["panier_marche_actif"] = st.session_state["panier_marche"]
+
     images = []
-    for indice, dessin in enumerate(ILLUSTRATIONS, start=1):
+    for indice, nom in enumerate(visibles, start=1):
+        dessin = image_marche(nom)
         svg = quote(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48">{dessin}</svg>', safe="")
         images.append(
             f'.st-key-panier_marche [role="radiogroup"] > :nth-child({indice}) > label::before'
@@ -95,6 +163,7 @@ def cartes_marche(colonne):
         )
     st.html("""
     <style>
+    .st-key-panier_cartes_scroll {overscroll-behavior-y:contain; scrollbar-gutter:stable;}
     .st-key-panier_marche [role="radiogroup"] {
         display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%;
         gap:.5rem;
@@ -105,7 +174,7 @@ def cartes_marche(colonne):
         background:#1f5a2e09; cursor:pointer; box-sizing:border-box;
     }
     .st-key-panier_marche [role="radiogroup"] label::before {
-        content:""; grid-column:1/-1; display:block; height:3.1rem;
+        content:""; grid-column:1/-1; display:block; height:3.85rem;
         background-size:contain; background-position:center; background-repeat:no-repeat;
     }
     .st-key-panier_marche [role="radiogroup"] label:hover,
@@ -113,9 +182,15 @@ def cartes_marche(colonne):
     .st-key-panier_marche [role="radiogroup"] label:has(input:checked) {
         background:#3e9b3a26; border-color:#1f5a2e; box-shadow:inset 0 0 0 1px #1f5a2e;
     }
-    .st-key-panier_marche [role="radiogroup"] label::before {height:3.85rem;}
+    @media (max-width: 520px) {
+        .st-key-panier_marche [role="radiogroup"] {grid-template-columns:repeat(2,minmax(0,1fr));}
+    }
     """ + "".join(images) + "</style>")
-    return colonne.radio("Marché", list(SOURCES), horizontal=True, key="panier_marche")
+    colonne.caption("Marchés · Faites défiler les cartes")
+    cadre = colonne.container(height=264, border=True, key="panier_cartes_scroll")
+    marche = cadre.radio("Marché", visibles, horizontal=True, key="panier_marche",
+                         label_visibility="collapsed", format_func=nom_carte, on_change=retenir_marche)
+    return marche, production
 
 
 def fichier_marche(marche):
@@ -238,42 +313,76 @@ def repere_saisonnier(df, jour, ligne):
 
 def presenter_recherche(mot, catalogue, historiques, marche, jours):
     if not mot:
-        st.caption("Saisis un nom pour afficher les articles à ajouter.")
+        st.caption("Saisissez un aliment pour afficher les articles à ajouter.")
         return
-    mots = sans_accents(mot).split()
-    mots = [m[:-1] if m.endswith("eaux") else m for m in mots]
-    if not mots:
-        st.info("Saisis des lettres ou des chiffres pour rechercher un produit.")
-        return
-    panier = st.session_state["panier_articles"]
+    mots = [m[:-1] if m.endswith("eaux") else m for m in sans_accents(mot).split()]
     visibles = False
-    archives = []
-    for autre in (marche, *(m for m in SOURCES if m != marche)):
+    for autre in catalogue:
         par_ref, _ = catalogue[autre]
         correspondances = sorted(
-            ((ref, item) for ref, item in par_ref.items() if all(m in sans_accents(ref) for m in mots)),
+            ((ref, item) for ref, item in par_ref.items() if mots and all(m in sans_accents(ref) for m in mots)),
             key=lambda paire: (descriptif(paire[1][1]), paire[0]),
         )
         if not correspondances:
-            if rechercher(historiques[autre], mots):
-                archives.append(autre)
             continue
         visibles = True
-        st.markdown(f"**{autre} · {date.fromisoformat(jours[autre]):%d/%m/%Y}**")
-        for i, (ref, (prix, ligne)) in enumerate(correspondances):
+        jour = jours[autre]
+        st.markdown(f"**{nom_carte(autre)} · {date.fromisoformat(jour):%d/%m/%Y}**")
+        for ref, (prix, ligne) in correspondances[:12]:
             libelle, ajout = st.columns([4, 1], vertical_alignment="center")
             libelle.write(descriptif(ligne))
             libelle.caption(f"{ref} · {euros(prix)}/kg")
-            ajout.button(
-                "Ajouté" if ref in panier else "Ajouter", type="tertiary",
-                key=f"panier_ajout:{autre}:{i}:{ref}",
-                disabled=ref in panier, on_click=panier.__setitem__, args=(ref, (autre, signature(ligne))),
-                help=f"Ajouter {ref} depuis {autre}",
-            )
-    if archives:
-        st.info("Repéré à d’autres dates : " + ", ".join(archives) + ". Change la période pour voir les cotations.")
-    if not visibles and not archives:
-        st.info("Produit introuvable dans les marchés consultés.")
+            id = etat.id_article(autre, ref, jour)
+            ajout.button("Ajouté" if id in etat.articles() else "Ajouter", key=f"panier_ajout:{id}",
+                         disabled=id in etat.articles(), on_click=etat.ajouter_article,
+                         args=(autre, ref, jour), kwargs={"signature": signature(ligne), "prix": prix},
+                         help=f"Ajouter {ref} depuis {nom_carte(autre)}")
+        if len(correspondances) > 12:
+            st.caption("12 résultats affichés. Précisez votre recherche pour affiner.")
+    if not visibles:
+        st.info("Aucune cotation pour cette recherche et ces filtres.")
+
+
+def afficher_articles(panier, historiques):
+    quantites, prix, comparables = {}, {}, {}
+    total = st.empty()
+    with st.container(border=True, key="panier_lignes"):
+        for id, choix in panier.items():
+            ref, marche, jour = (choix[c] for c in ("reference", "marche", "date"))
+            par_ref, _ = index_cotation(historiques[marche], jour) if marche in historiques else ({}, {})
+            offre = par_ref.get(ref)
+            identite = signature(offre[1]) if offre else None
+            if choix.get("signature") is not None and tuple(choix["signature"]) != identite:
+                offre = None
+            comparables[id] = (ref, (marche, identite))
+            article, quantite, cout = st.columns([3, 2, 1.8], vertical_alignment="center")
+            article.write(f"**{descriptif(offre[1]) if offre else ref}**")
+            article.caption(f"{nom_carte(marche)} · {date.fromisoformat(jour):%d/%m/%Y} · {ref}")
+            article.button("Retirer", key=f"panier_retire:{id}", on_click=etat.retirer_article, args=(id,))
+            cle = f"panier_kg:{id}"
+            st.session_state.setdefault(cle, choix["kg"])
+
+            def retenir(id=id, cle=cle):
+                etat.articles()[id]["kg"] = st.session_state[cle]
+                etat.sauvegarder()
+
+            kg = quantite.number_input(f"Quantité de {ref} (kg)", min_value=0.1, max_value=50.0, step=0.5,
+                                       format="%.2f", key=cle, label_visibility="collapsed", on_change=retenir)
+            quantites[id] = kg
+            if offre:
+                valeur = prix[id] = offre[0]
+                cout.write(f"**{euros(montant_ligne(kg, valeur))}**")
+                cout.caption(f"{euros(valeur)}/kg TTC")
+            else:
+                cout.warning("Prix indisponible")
+    montant, absentes = totaliser(quantites, prix)
+    if prix:
+        total.metric(f"Sous-total : {len(prix)}/{len(quantites)} articles" if absentes else "Total du panier TTC",
+                     euros(montant))
+    else:
+        total.warning("Total indisponible.")
+    etat.fixer_total(montant if prix else None, len(prix))
+    return quantites, comparables
 
 
 def cotations_periode(historiques, bornes, *, mots=(), panier=None):
@@ -322,54 +431,53 @@ def recherche_periode(mot, historiques, bornes, panier):
     nombre = f"{len(cotations):,}".replace(",", " ")
     st.caption(f"{nombre} cotation(s) sur la période, tous marchés confondus.")
     tableau_periode(cotations)
-    choix = {}
-    for _, marche, ref, _, identite in cotations:
-        choix.setdefault((marche, ref), identite)
-    disponibles = sorted(cle for cle in choix if cle[1] not in panier)
+    disponibles = [(jour, marche, ref, prix, identite) for jour, marche, ref, prix, identite in cotations
+                   if etat.id_article(marche, ref, jour) not in panier][:250]
     if disponibles:
-        selection = st.selectbox("Référence à ajouter", disponibles, index=None,
-                                 format_func=lambda cle: f"{cle[1]} · {cle[0]}")
-        if selection:
-            marche, ref = selection
-            st.button("Ajouter", type="tertiary", key="panier_ajout_periode",
-                      on_click=panier.__setitem__, args=(ref, (marche, choix[selection])))
+        choix = st.selectbox("Référence à ajouter", disponibles, index=None,
+                             format_func=lambda ligne: f"{ligne[2]} · {nom_carte(ligne[1])} · {ligne[0]}")
+        if choix:
+            jour, m, ref, prix, identite = choix
+            st.button("Ajouter", key="panier_ajout_periode", on_click=etat.ajouter_article,
+                      args=(m, ref, jour), kwargs={"signature": identite, "prix": prix})
 
 
-def comparer_panier(panier, quantites, catalogue, jours):
+def comparer_panier(panier, quantites, catalogue, jours, gros):
     if not panier:
         return
     with st.expander("Comparer mon panier côte à côte", expanded=True):
-        st.caption("Même semaine et mêmes quantités. Rungis indique un prix de gros, pas une offre en magasin. "
+        st.caption("Même semaine et mêmes quantités. Le marché grossiste indique un prix de gros, pas une offre en magasin. "
                    "Les formats, origines, variétés et modes de production doivent correspondre.")
         valeurs = {
-            marche: {ref: offre_panier(catalogue, marche, ref, choix) for ref, choix in panier.items()}
-            for marche in SOURCES
+            marche: {id: offre_panier(catalogue, marche, ref, choix) for id, (ref, choix) in panier.items()}
+            for marche in catalogue
         }
         lignes = []
         for ref, kg in quantites.items():
-            ligne = {"Référence RNM": ref, "KG": kg}
+            ligne = {"Référence RNM": panier[ref][0], "KG": kg}
             for marche, offres in valeurs.items():
                 offre = offres[ref]
                 entete = marche_en_bref(marche, jours)
                 ligne[entete] = euros(montant_ligne(kg, offre[0])) if offre else "—"
             lignes.append(ligne)
         st.dataframe(lignes, hide_index=True, width="stretch")
-        for marche in SOURCES:
-            if marche == "Rungis":
+        for marche in catalogue:
+            if marche == gros:
                 continue
-            commun = [ref for ref in quantites if valeurs["Rungis"][ref] and valeurs[marche][ref]]
+            commun = [ref for ref in quantites if valeurs[gros][ref] and valeurs[marche][ref]]
             if not commun:
-                st.caption(f"Rungis ↔ {marche} : 0/{len(quantites)} article comparable, aucun écart calculé.")
+                st.caption(f"{nom_carte(gros)} ↔ {marche} : 0/{len(quantites)} article comparable, aucun écart calculé.")
                 continue
-            gros = sum(montant_ligne(quantites[r], valeurs["Rungis"][r][0]) for r in commun)
+            total_gros = sum(montant_ligne(quantites[r], valeurs[gros][r][0]) for r in commun)
             rayon = sum(montant_ligne(quantites[r], valeurs[marche][r][0]) for r in commun)
             nature = "Total" if len(commun) == len(quantites) else "Sous-total comparé"
-            ecart = ("+" if rayon >= gros else "−") + euros(abs(rayon - gros))
-            st.write(f"**Rungis ↔ {marche} : {len(commun)}/{len(quantites)} comparable(s)** · "
-                     f"{nature} : {euros(gros)} en gros / {euros(rayon)} en rayon · Écart rayon − gros : {ecart}")
+            ecart = ("+" if rayon >= total_gros else "−") + euros(abs(rayon - total_gros))
+            st.write(f"**{nom_carte(gros)} ↔ {marche} : {len(commun)}/{len(quantites)} comparable(s)** · "
+                     f"{nature} : {euros(total_gros)} en gros / {euros(rayon)} en rayon · Écart rayon − gros : {ecart}")
 
 
 def afficher():
+    etat.hydrater()
     appliquer_theme()
     en_tete("Mon panier", "FranceAgriMer - RNM | Cotations en € TTC/kg")
     historiques, pilotes = {}, set()
@@ -378,10 +486,16 @@ def afficher():
         historiques[marche] = lire_cotations(chemin, chemin.stat().st_mtime_ns if chemin else 0)
         if pilote:
             pilotes.add(marche)
+    chemin_gros = DONNEES / "grossistes_fruits_legumes.csv"
+    if chemin_gros.is_file():
+        for nom, serie in grossistes(chemin_gros, chemin_gros.stat().st_mtime_ns).items():
+            historiques.setdefault(nom, serie)
     dates = {m: sorted(df["date_debut"].unique(), reverse=True) for m, df in historiques.items()}
     derniers = {m: jours[0] if jours else None for m, jours in dates.items()}
     colonne_marche, colonne_date = st.columns([3, 2])
-    marche = cartes_marche(colonne_marche)
+    marche, production = cartes_marche(colonne_marche, historiques)
+    if marche not in ("GMS fruits", "GMS légumes"):
+        st.session_state["panier_reference_gros"] = marche
     if marche in pilotes:
         st.warning("Mode pilote : échantillon de novembre 2026, pas un prix actuel.")
     if not dates[marche]:
@@ -419,13 +533,15 @@ def afficher():
         if mode == "Période":
             ensemble = [j for relevés in dates.values() for j in relevés]
             bornes = calendrier.date_input(
-                "Dates de début et de fin", value=(),
+                "Dates de début et de fin", value=tuple(date.fromisoformat(st.session_state[k])
+                    for k in ("panier_debut", "panier_fin") if st.session_state.get(k)),
                 min_value=date.fromisoformat(min(ensemble)), max_value=date.fromisoformat(max(ensemble)),
                 format="DD/MM/YYYY", key="panier_intervalle",
                 help="Cliquez sur le premier jour puis sur le dernier.",
             )
             if len(bornes) == 2:
                 deb, fin = (j.isoformat() for j in bornes)
+                st.session_state.update(panier_debut=deb, panier_fin=fin)
                 dates = {m: [j for j in ds if deb <= j <= fin] for m, ds in dates.items()}
                 cible = next(iter(dates[marche]), fin)
                 n = sum(len(ds) for ds in dates.values())
@@ -440,7 +556,7 @@ def afficher():
                 help="Choisissez une date dans le calendrier ou saisissez-la au format JJ/MM/AAAA.",
             )
 
-    jours = {m: jour_cote(dates[m], cible) for m in SOURCES}
+    jours = {m: jour_cote(dates[m], cible) for m in historiques}
     jour = jours[marche]
     if cible and mode == "Date":
         if jour is None:
@@ -454,12 +570,16 @@ def afficher():
             col.button(etiquette, disabled=suivant is None, on_click=st.session_state.__setitem__,
                        args=("panier_date", suivant), width="stretch")
 
-    catalogue = {m: index_cotation(historiques[m], jours[m]) for m in SOURCES}
-    panier = st.session_state.setdefault("panier_articles", {})
-    total = st.empty()
-    produits = sorted({str(nom) for df in historiques.values()
+    catalogue = {m: index_cotation(df, jours[m]) for m, df in historiques.items()}
+    recherche = historiques
+    resultats = catalogue
+    if production != "Tous":
+        recherche = {m: df.loc[df["bio"].eq(production == "Bio")] for m, df in historiques.items()}
+        resultats = {m: index_cotation(df, jours[m]) for m, df in recherche.items()}
+    panier = etat.articles()
+    produits = sorted({str(nom) for df in recherche.values()
                        for nom in df["produit"].dropna().unique() if str(nom).strip()}, key=sans_accents)
-    mot = st.selectbox("Rechercher un produit dans les trois marchés", produits, index=None,
+    mot = st.selectbox("Rechercher un aliment", produits, index=None,
                        placeholder="Ex. kiwi, poireau ou framboise", accept_new_options=True,
                        format_func=lambda nom: f"{nom} · {nom}x" if nom.endswith("eau") else nom,
                        key="panier_recherche_suggestions")
@@ -478,89 +598,31 @@ def afficher():
     }
     </style>
     """)
-    if mode == "Période" and len(bornes) != 2:
-        return
+    elargir = st.checkbox("Élargir la recherche aux autres marchés", value=False,
+                          key="panier_recherche_large")
+    autres = [marche, *(m for m in recherche if m != marche)] if elargir else [marche]
+    if elargir:
+        st.caption("Recherche élargie : le marché sélectionné apparaît en premier. Les autres résultats sont groupés par marché.")
     if mot and bornes:
-        recherche_periode(mot, historiques, bornes, panier)
+        recherche_periode(mot, {m: recherche[m] for m in autres}, bornes, panier)
     elif mot:
-        with st.container(height=245, border=True, key="panier_resultats"):
-            presenter_recherche(mot, catalogue, historiques, marche, jours)
+        dates_recherche = dict(jours)
+        dates_recherche[marche] = cible if cible in dates[marche] else None
+        index = {m: index_cotation(recherche[m], dates_recherche[m]) for m in autres}
+        presenter_recherche(mot, index, recherche, marche, dates_recherche)
     else:
-        presenter_recherche(mot, catalogue, historiques, marche, jours)
+        st.caption("Saisissez un aliment pour commencer.")
+    etat.sauvegarder()
     if not panier:
-        st.info("Ajoute un article depuis la recherche pour commencer le panier.")
+        etat.fixer_total(None, 0)
+        st.info("Votre panier est vide.")
         return
-    if bornes:
-        st.caption(
-            f"Le total du panier utilise le dernier relevé de {marche} dans la période : {date.fromisoformat(jour):%d/%m/%Y}."
-            if jour else f"Aucun relevé de {marche} sur cette période. Aucun total n’est calculé pour ce marché."
-        )
-    st.caption("Chaque clic sur + ou − change le poids de 0,5 KG. Repères au kilo : 🟢 < 5 € · "
-               "🟡 5 à < 10 € · 🟠 10 à < 20 € · 🔴 20 € et plus.")
-    quantites, prix = {}, {}
-    quantites_mem = st.session_state.setdefault("panier_quantites", {})
-
-    def retenir_quantite(ref, cle):
-        quantites_mem[ref] = st.session_state[cle]
-
-    def retirer_article(ref):
-        panier.pop(ref, None)
-        quantites_mem.pop(ref, None)
-        st.session_state.pop(f"panier_kg:{ref}", None)
-    with st.container(height=320, border=True, key="panier_lignes"):
-        for ref, choix in panier.items():
-            article, quantite, cout = st.columns([3, 2, 1.8], vertical_alignment="center")
-            offre = offre_panier(catalogue, marche, ref, choix)
-            ligne = offre[1] if offre else None
-            article.write(descriptif(ligne) if ligne else ref)
-            if ligne:
-                article.caption(ref)
-            article.button("Retirer", type="tertiary", key=f"panier_retire:{ref}",
-                           on_click=retirer_article, args=(ref,), help=f"Retirer {ref}")
-            cle = f"panier_kg:{ref}"
-            st.session_state.setdefault(cle, quantites_mem.get(ref, 1.0))
-            kg = quantite.number_input(f"Quantité de {ref} (kg)", min_value=0.1, step=0.5,
-                                       format="%.2f", key=cle, label_visibility="collapsed",
-                                       on_change=retenir_quantite, args=(ref, cle))
-            quantites[ref] = quantites_mem[ref] = kg
-            if not offre:
-                cout.write("Prix indisponible")
-                autres = [m for m in SOURCES if m != marche and offre_panier(catalogue, m, ref, choix)]
-                if autres:
-                    cout.caption("Prix disponible : " + ", ".join(autres) + ".")
-                continue
-            valeur = prix[ref] = offre[0]
-            au_kilo = round(valeur, 2)
-            pastille = ("🟢 Bas" if au_kilo < 5 else "🟡 Modéré" if au_kilo < 10
-                        else "🟠 Élevé" if au_kilo < 20 else "🔴 Très élevé")
-            cout.write(f"**{euros(montant_ligne(kg, valeur))}**")
-            cout.caption(f"{euros(au_kilo)}/kg · {pastille}")
-            repere = repere_saisonnier(historiques[marche], jour, ligne) if marche not in pilotes else None
-            if repere:
-                habituel, n, annees = repere
-                ecart = (valeur / habituel - 1) * 100
-                cout.caption(f"Habituel en saison : {euros(habituel)}/kg · écart {ecart:+.0f} % · {n} semaines / {annees} ans")
-            else:
-                cout.caption("Pas assez d’historique pour un repère de saison.")
-
-    montant, absentes = totaliser(quantites, prix)
-    if len(absentes) == len(quantites):
-        total.warning("Total indisponible : aucun article sélectionné n’a de prix exploitable. Veuillez changer de marché ou de période.")
-    else:
-        libelle = f"Sous-total : {len(quantites) - len(absentes)}/{len(quantites)} article(s)" if absentes else "Total du panier"
-        total.metric(libelle, euros(montant))
-    with st.expander("Comment est calculé le prix habituel ?"):
-        st.caption("Médiane des prix hebdomadaires de la même référence sur ce marché, à ± 2 semaines "
-                   "de la période choisie, sur les années précédentes. Minimum : 8 semaines distinctes "
-                   "sur au moins 3 ans. Les prix ambigus ou manquants ne sont pas estimés.")
-    if bornes:
-        with st.expander("Toutes les cotations de mes articles sur la période", expanded=True):
-            cotations = cotations_periode(historiques, bornes, panier=panier)
-            if cotations:
-                tableau_periode(cotations, quantites)
-            else:
-                st.info("Aucune cotation exploitable pour ces articles sur la période.")
-    comparer_panier(panier, quantites, catalogue, jours)
+    quantites, panier = afficher_articles(panier, historiques)
+    gros = st.session_state.get("panier_reference_gros", "Rungis")
+    if gros not in catalogue:
+        gros = "Rungis"
+    comparaison = {m: catalogue[m] for m in (gros, "GMS légumes", "GMS fruits")}
+    comparer_panier(panier, quantites, comparaison, jours, gros)
 
 
 if __name__ == "__main__":

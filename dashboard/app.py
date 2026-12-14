@@ -151,21 +151,11 @@ st.html("""
 .st-key-accueil_actions button[kind="secondary"] {
     background:#fff; border:2px solid #1f5a2e; color:#1f5a2e;
 }
- .st-key-agrowatch_retour {
-    position:fixed; top:calc(3.3rem + 3px); width:max-content; z-index:20;
-}
-.st-key-agrowatch_retour button {
-    min-height:0; padding:2px 7px; border:0; border-radius:999px; font-size:.86rem;
-    background:#1f5a2e; color:#fff; box-shadow:none; font-weight:650;
-}
-.st-key-agrowatch_retour button:hover:not(:disabled) {background:#164724; color:#fff;}
-.st-key-agrowatch_retour button:focus-visible {outline:2px solid #1f5a2e; outline-offset:2px;}
-.st-key-agrowatch_retour button:disabled {opacity:1; background:#e8f0e5; color:#39543d;}
-@media (max-width:768px) {
-    .st-key-agrowatch_retour {margin-inline-start:2.5rem;}
-}
+.st-key-agrowatch_retour button {color:#1f5a2e;font-weight:650;min-height:44px;}
 </style>
 """)
+from dashboard.panier_etat import hydrater
+hydrater()
 page = st.navigation(pages)
 accueil_route = pages_par_route["accueil"].url_path
 pages_par_url = {p.url_path: p for p in pages}
@@ -173,11 +163,11 @@ historique = st.session_state.setdefault("agrowatch_historique", [])
 if not historique or historique[-1] != page.url_path:
     historique.append(page.url_path)
 
-with st.container(key="agrowatch_retour"):
-    precedente = historique[-2] if len(historique) > 1 else accueil_route
-    if st.button("Retour", type="tertiary", key="agrowatch_retour_action",
-                 disabled=len(historique) == 1 and page.url_path == accueil_route):
-        historique.pop()
-        st.switch_page(pages_par_url[precedente])
+if page.url_path != accueil_route:
+    with st.container(key="agrowatch_retour"):
+        precedente = historique[-2] if len(historique) > 1 else accueil_route
+        if st.button("Retour", type="tertiary", icon=":material/arrow_back:", key="agrowatch_retour_action"):
+            historique[:] = historique[:-2] if len(historique) > 1 else []
+            st.switch_page(pages_par_url[precedente])
 
 page.run()

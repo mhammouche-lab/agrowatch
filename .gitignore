@@ -16,3 +16,6 @@ venv/
 # Divers
 .DS_Store
 .env
+
+.panier-etats/
+apercu-recette.*.log
