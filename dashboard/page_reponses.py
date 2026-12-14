@@ -21,9 +21,13 @@ import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from dashboard.historique_gros import afficher_historique  # noqa: E402
 from api import calculs  # noqa: E402
+from dashboard.theme import chargement_cotations
 from dashboard.theme import (ECHELLE_PRIX, ENCRE_CLAIRE, TERRE_CUITE, VERT, appliquer_theme,  # noqa: E402
                              en_tete, mise_en_forme, section, source)
+
+from dashboard.controles_prix import MAX_COURBES, axe_temps
 
 MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
                "juil.", "août", "sept.", "oct.", "nov.", "déc."]
@@ -31,17 +35,17 @@ PRODUITS_SUIVIS = ["tomate", "pomme de terre", "oignon", "carotte", "courgette",
                    "poireau", "pomme", "poire", "clémentine", "fraise"]  # common/schema.md, partie 4
 
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def charger_ecart():
     return calculs.ecart_gros_rayon()
 
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def charger_saison():
     return calculs.saisonnalite()
 
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def charger_rappels():
     return calculs.rappels() if calculs.rappels_existent() else pd.DataFrame()
 
@@ -75,7 +79,7 @@ def graphique_gros_rayon(serie):
                              fill="tonexty", fillcolor="rgba(181,86,43,0.10)",
                              hovertemplate="%{x|%d/%m/%Y} : %{y:.2f} €/kg<extra>gros</extra>"))
     fig.update_yaxes(title_text="€ TTC / kg", rangemode="tozero")
-    return mise_en_forme(fig, hauteur=340)
+    return mise_en_forme(axe_temps(fig), hauteur=420)
 
 
 def graphique_calendrier(saison, produits):
@@ -92,7 +96,7 @@ def graphique_calendrier(saison, produits):
         hoverongaps=False))
     fig.update_yaxes(autorange="reversed", showgrid=False)
     fig.update_xaxes(showline=False, ticks="", side="top")
-    return mise_en_forme(fig, hauteur=90 + 34 * len(tableau))
+    return mise_en_forme(fig, hauteur=max(280, 125 + 38 * len(tableau)))
 
 
 # ---------------------------------------------------------------------------
@@ -104,14 +108,15 @@ def question_1():
             "On compare, la même semaine, le prix au MIN de Rungis (converti en TTC) et le prix moyen "
             "en grande surface, en conventionnel et au kg. Attention : cet écart n'est pas la marge "
             "du magasin (transport, pertes, salaires…).")
-    ecart = charger_ecart()
+    with chargement_cotations("Chargement : comparaison gros et rayon…"):
+        ecart = charger_ecart()
     if ecart.empty:
         st.info("Il faut à la fois les prix de Rungis (`rungis.csv`, personne 4) et les prix en rayon "
                 "(`gms_fruits.csv` / `gms_legumes.csv`) dans la base pour répondre.")
         return
     produits = sorted(ecart["produit"].unique())
     defaut = [p for p in PRODUITS_SUIVIS if p in produits] or produits[:8]
-    choix = st.multiselect("Produits", produits, default=defaut, format_func=str.capitalize,
+    choix = st.multiselect("Produits", produits, default=defaut[:MAX_COURBES], max_selections=MAX_COURBES, format_func=str.capitalize,
                            key="q1_produits")
     if not choix:
         return
@@ -125,11 +130,11 @@ def question_1():
 
     st.markdown("**Combien de fois plus cher en rayon qu'au marché de gros ?**")
     st.plotly_chart(graphique_coefficients(resume), width="stretch", config={"displayModeBar": False})
-    dans_ecart = [p for p in choix if p in set(ecart["produit"])]
-    produit = st.selectbox("Voir un produit dans le temps", dans_ecart, format_func=str.capitalize,
-                           key="q1_produit")
-    st.plotly_chart(graphique_gros_rayon(ecart[ecart["produit"] == produit]),
-                    width="stretch", config={"displayModeBar": False})
+    if st.toggle("Afficher l’évolution d’un produit", key="q1_evolution"):
+        dans_ecart = [p for p in choix if p in set(ecart["produit"])]
+        produit = st.selectbox("Produit à suivre", dans_ecart, format_func=str.capitalize, key="q1_produit")
+        st.plotly_chart(graphique_gros_rayon(ecart[ecart["produit"] == produit].sort_values("semaine")),
+                        width="stretch", config={"displayModeBar": False})
     with st.expander("Le tableau des écarts par produit"):
         st.dataframe(resume, hide_index=True, width="stretch", column_config={
             "produit": "Produit", "semaines": "Semaines",
@@ -145,13 +150,14 @@ def question_2():
     section(2, "Quand faut-il acheter ?",
             "Écart moyen au prix de l'année, mois par mois, en grande surface (conventionnel), sur "
             "toutes les années complètes. Vert : moins cher que d'habitude. Case vide : hors saison.")
-    saison = charger_saison()
+    with chargement_cotations("Chargement : calendrier des prix…"):
+        saison = charger_saison()
     if saison.empty:
         st.info("Pas encore assez d'années de prix en rayon dans la base (il en faut au moins 3).")
         return
     produits = sorted(saison["produit"].unique())
     defaut = [p for p in PRODUITS_SUIVIS if p in produits] or produits[:10]
-    choix = st.multiselect("Produits", produits, default=defaut, format_func=str.capitalize,
+    choix = st.multiselect("Produits", produits, default=defaut[:MAX_COURBES], max_selections=MAX_COURBES, format_func=str.capitalize,
                            key="q2_produits")
     if not choix:
         return
@@ -175,7 +181,8 @@ def question_3():
     section(3, "Où trouver les rappels officiels ?",
             "Sur rappel.conso.gouv.fr, le site officiel de l'État. Voici les 5 derniers rappels de "
             "fruits et légumes ; la page « Rappels » donne tout le détail.")
-    df = charger_rappels()
+    with chargement_cotations("Chargement : rappels officiels…"):
+        df = charger_rappels()
     if df.empty:
         st.info("Données de rappels indisponibles pour le moment.")
         return
@@ -196,6 +203,7 @@ def afficher():
         return
     question_1()
     question_2()
+    afficher_historique()
     question_3()
     source("Sources : FranceAgriMer – RNM (rnm.franceagrimer.fr), marchés 123 (Rungis), 2502 et 2503 "
            "(grande surface) ; RappelConso V2, DGCCRF (Licence Ouverte 2.0). Traitement : projet AgroWatch.")

@@ -504,6 +504,34 @@ def recherche_periode(mot, historiques, bornes, panier):
                       args=(m, ref, jour), kwargs={"signature": identite, "prix": prix})
 
 
+
+def afficher_tableau_comparatif(lignes):
+    """Tableau sur ordinateur, lignes empilées sans défilement horizontal sur mobile."""
+    colonnes = list(lignes[0])
+    entete = "".join(f'<th scope="col" role="columnheader">{escape(c)}</th>' for c in colonnes)
+    corps = "".join(
+        "<tr role=\"row\">" + "".join(
+            f'<td role="cell"><span aria-hidden="true">{escape(c)}</span>{escape(str(ligne[c]))}</td>'
+            for c in colonnes
+        ) + "</tr>" for ligne in lignes
+    )
+    st.html(f"""<table class="aw-comparatif" role="table" aria-label="Prix du panier par marché">
+    <thead role="rowgroup"><tr role="row">{entete}</tr></thead><tbody role="rowgroup">{corps}</tbody></table>
+    <style>
+    .aw-comparatif {{width:100%;border-collapse:collapse;table-layout:fixed;color:#213b2a;}}
+    .aw-comparatif :is(th,td) {{text-align:left;padding:.6rem;overflow-wrap:anywhere;border-bottom:1px solid #cbd9c9;}}
+    .aw-comparatif th {{background:#edf5e6;}}
+    .aw-comparatif td span {{display:none;}}
+    @media(max-width:640px) {{
+      .aw-comparatif,.aw-comparatif tbody,.aw-comparatif tbody tr {{display:block;}}
+      .aw-comparatif thead {{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}}
+      .aw-comparatif tbody tr {{margin:.7rem 0;border:1px solid #cbd9c9;border-radius:10px;overflow:hidden;}}
+      .aw-comparatif td {{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:.45rem;}}
+      .aw-comparatif td span {{display:block;font-weight:650;}}
+    }}
+    </style>""")
+
+
 def comparer_panier(panier, quantites, catalogue, jours, gros):
     if not panier:
         return
@@ -522,7 +550,7 @@ def comparer_panier(panier, quantites, catalogue, jours, gros):
                 entete = marche_en_bref(marche, jours)
                 ligne[entete] = euros(montant_ligne(kg, offre[0])) if offre else "—"
             lignes.append(ligne)
-        st.dataframe(lignes, hide_index=True, width="stretch")
+        afficher_tableau_comparatif(lignes)
         for marche in catalogue:
             if marche == gros:
                 continue

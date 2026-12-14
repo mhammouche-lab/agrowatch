@@ -11,6 +11,8 @@ Lancer la page seule (depuis le dossier du projet) :
 """
 
 import os
+import re
+from html import escape
 import sys
 
 import pandas as pd
@@ -20,7 +22,7 @@ import streamlit as st
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from api import calculs  # noqa: E402
-from dashboard.theme import (TERRE_CUITE, VERT, appliquer_theme, en_tete, mise_en_forme,  # noqa: E402
+from dashboard.theme import (VERT, appliquer_theme, en_tete, mise_en_forme,  # noqa: E402
                              section, source)
 
 SOURCE = ("Source : RappelConso V2, DGCCRF, API data.economie.gouv.fr (Licence Ouverte 2.0). "
@@ -32,14 +34,11 @@ def charger():
     return calculs.rappels()
 
 
-def barres(compte, nom):
-    """Petit graphique en barres horizontales (le plus fréquent en haut)."""
-    tableau = pd.DataFrame({nom: list(compte.keys()), "rappels": list(compte.values())})
-    fig = px.bar(tableau, x="rappels", y=nom, orientation="h",
-                 color_discrete_sequence=[TERRE_CUITE])
-    fig.update_yaxes(autorange="reversed", title_text="")
-    fig.update_traces(hovertemplate="%{y} : %{x} rappels<extra></extra>")
-    return mise_en_forme(fig, hauteur=60 + 32 * len(tableau))
+def barres(compte):
+    maximum = max(compte.values())
+    for texte, n in compte.items():
+        st.markdown(f"{escape(texte)} : **{n}**")
+        st.progress(n / maximum)
 
 
 def afficher():
@@ -54,9 +53,11 @@ def afficher():
 
     # --- Filtres ---
     annees = sorted(df["date_publication"].dropna().dt.year.unique().astype(int))
-    c1, c2 = st.columns([2, 3])
-    choix = c1.multiselect("Années", annees, default=annees, placeholder="Toutes")
-    recherche = c2.text_input("Chercher un produit ou une marque", placeholder="ex. salade, champignon")
+    with st.popover("Filtrer par année"):
+        st.caption("Sans sélection, toutes les années sont affichées.")
+        choix = [an for an in reversed(annees) if st.checkbox(str(an), key=f"rappels_an_{an}")]
+    st.caption(f"{len(choix)} année(s) sélectionnée(s)" if choix else "Toutes les années")
+    recherche = st.text_input("Chercher un produit ou une marque", placeholder="ex. salade, champignon")
     if choix:
         df = df[df["date_publication"].dt.year.isin(choix)]
     if recherche:
@@ -69,10 +70,12 @@ def afficher():
 
     # --- 1. Chiffres clés ---
     section(1, "En chiffres")
-    k1, k2, k3 = st.columns(3)
+    k1, k2 = st.columns(2)
     k1.metric("Rappels", stats["total"])
     k2.metric("Marques concernées", df["marque"].replace("", pd.NA).nunique())
-    k3.metric("Dernier rappel", df["date_publication"].max().strftime("%d/%m/%Y"))
+    date = df["date_publication"].max()
+    dernier = date.strftime("%d/%m/%Y") if pd.notna(date) else "Non renseignée"
+    st.markdown(f"**Dernier rappel** : {dernier}")
 
     # --- 2. Par mois ---
     section(2, "Nombre de rappels par mois")
@@ -87,26 +90,52 @@ def afficher():
     g, d = st.tabs(["Motifs les plus fréquents", "Risques les plus fréquents"])
     with g:
         if stats["motifs"]:
-            st.plotly_chart(barres(stats["motifs"], "motif"), width="stretch",
-                            config={"displayModeBar": False})
+            barres(stats["motifs"])
     with d:
         if stats["risques"]:
-            st.plotly_chart(barres(stats["risques"], "risque"), width="stretch",
-                            config={"displayModeBar": False})
+            barres(stats["risques"])
 
     # --- 4. La liste, avec le lien officiel ---
-    section(4, "Les derniers rappels",
-            "Cliquez sur « Fiche officielle » pour voir les lots concernés et la conduite à tenir.")
-    colonnes = [c for c in ["date_publication", "produit", "marque", "motif", "risque",
-                            "distributeurs", "lien_fiche"] if c in df.columns]
-    st.dataframe(
-        df[colonnes].head(100),
-        column_config={
-            "date_publication": st.column_config.DateColumn("Date", format="DD/MM/YYYY"),
-            "lien_fiche": st.column_config.LinkColumn("Fiche officielle", display_text="Ouvrir"),
-        },
-        hide_index=True, width="stretch",
-    )
+    section(4, "Les derniers rappels", "Ouvrez le lien de la colonne « Fiche officielle ».")
+    colonnes = dict(date_publication="Date", produit="Produit", marque="Marque", motif="Motif",
+                    risque="Risque", distributeurs="Distributeurs", lien_fiche="Fiche officielle")
+    dernieres = df.head(100)
+    pages = (len(dernieres) + 9) // 10
+    page = st.selectbox("Page des rappels", range(1, pages + 1)) if pages > 1 else 1
+    lignes = []
+    for ligne in dernieres.iloc[(page - 1) * 10:page * 10].to_dict("records"):
+        cellules = []
+        for champ, titre in colonnes.items():
+            valeur = ligne.get(champ)
+            contenu = escape(str(valeur)) if pd.notna(valeur) and valeur != "" else "Non renseigné"
+            if champ == "date_publication" and pd.notna(valeur):
+                contenu = valeur.strftime("%d/%m/%Y")
+            if champ == "lien_fiche":
+                lien = str(valeur or "")
+                nom = escape(ligne.get("produit") or "ce rappel", quote=True)
+                contenu = (f'<a href="{escape(lien, quote=True)}" aria-label="Fiche officielle : {nom}">Ouvrir la fiche</a>'
+                           if re.fullmatch(r"https://rappel\.conso\.gouv\.fr/fiche-rappel/\d+(?:/[\w-]+)?/?", lien)
+                           else "Lien indisponible")
+            cellules.append(f'<td role="cell"><span aria-hidden="true">{titre}</span>{contenu}</td>')
+        lignes.append('<tr role="row">' + "".join(cellules) + "</tr>")
+    entete = "".join(f'<th scope="col" role="columnheader">{nom}</th>' for nom in colonnes.values())
+    style = """<style>
+    .aw-rappels { width:100%; table-layout:fixed; border-collapse:collapse; font-size:.9rem; }
+    .aw-rappels :is(th,td) { text-align:left; vertical-align:top; padding:.45rem;
+        white-space:normal; overflow-wrap:anywhere; border-bottom:1px solid #8886; }
+    .aw-rappels td span { display:none; }
+    .aw-rappels a:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+    @media (max-width:700px) {
+        .aw-rappels :is(tbody,tr,td) { display:block; }
+        .aw-rappels thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+        .aw-rappels tr { margin:.7rem 0; border:1px solid #8886; border-radius:.4rem; }
+        .aw-rappels td { border:0; padding:.3rem .6rem; }
+        .aw-rappels td span { display:block; font-weight:600; }
+    }
+    </style>"""
+    st.html(style + f'<table class="aw-rappels" role="table" aria-label="Derniers rappels">'
+            f'<thead role="rowgroup"><tr role="row">{entete}</tr></thead>'
+            f'<tbody role="rowgroup">{"".join(lignes)}</tbody></table>')
     st.markdown("Tous les rappels, en direct : [rappel.conso.gouv.fr](https://rappel.conso.gouv.fr)")
 
     source(SOURCE)

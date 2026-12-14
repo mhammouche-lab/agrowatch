@@ -23,10 +23,11 @@ import streamlit as st
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from common.base import CHEMIN_BASE, lire_prix
+from dashboard.theme import chargement_cotations
 from dashboard.theme import (ECHELLE_PRIX, ENCRE_CLAIRE, appliquer_theme, cotes, couleurs_pour,
                              en_tete, mise_en_forme, section, source)
 
-from dashboard.controles_prix import ajouter_depuis_rayon
+from dashboard.controles_prix import MAX_COURBES, ajouter_depuis_rayon, axe_temps
 
 CODE_MARCHE = 2503
 MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
@@ -125,7 +126,7 @@ def bande_annees_precedentes(hebdo, produit, semaines_par_annee, nb_annees=ANNEE
 # Chargement des données
 # ---------------------------------------------------------------------------
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def charger():
     df = lire_prix(code_marche=CODE_MARCHE, au_kg=True)
     semaines_par_annee = df.groupby(df["date_debut"].dt.year)["date_debut"].nunique()
@@ -202,7 +203,7 @@ def graphique_calendrier(saison, produits):
         hoverongaps=False))
     fig.update_yaxes(autorange="reversed", showgrid=False)
     fig.update_xaxes(showline=False, ticks="", side="top")
-    return mise_en_forme(fig, hauteur=90 + 46 * len(tableau))
+    return mise_en_forme(fig, hauteur=max(280, 125 + 46 * len(tableau)))
 
 
 def graphique_long_terme(hebdo, couleurs):
@@ -214,7 +215,7 @@ def graphique_long_terme(hebdo, couleurs):
                       hovertemplate="%{x|%d/%m/%Y} : %{y:.2f} €/kg<extra>%{fullData.name}</extra>")
     fig.for_each_trace(lambda t: t.update(name=t.name.capitalize()))
     fig.update_yaxes(rangemode="tozero")
-    return mise_en_forme(fig, hauteur=380)
+    return mise_en_forme(axe_temps(fig), hauteur=420)
 
 
 # ---------------------------------------------------------------------------
@@ -230,7 +231,8 @@ def afficher():
     if not os.path.exists(CHEMIN_BASE):
         st.warning("Données de prix indisponibles pour le moment.")
         return
-    df, semaines_par_annee = charger()
+    with chargement_cotations("Chargement des prix des fruits…"):
+        df, semaines_par_annee = charger()
     if df.empty:
         st.warning("Données de prix des fruits indisponibles pour le moment.")
         return
@@ -239,7 +241,7 @@ def afficher():
     df, mode = _filtres_communs(df)
     fruits = sorted(df["produit"].dropna().unique())
     defaut = [f for f in FRUITS_SUIVIS if f in fruits] or fruits[:1]
-    choix = st.multiselect("Fruits suivis", fruits, default=defaut,
+    choix = st.multiselect("Fruits suivis", fruits, default=defaut[:MAX_COURBES], max_selections=MAX_COURBES,
                            format_func=str.capitalize, placeholder="Choisir des fruits")
     if not choix:
         st.info("Choisissez au moins un fruit.")
@@ -303,10 +305,18 @@ def afficher():
     section(4, "Dix ans de prix",
             "Médiane de chaque semaine, toutes variétés et provenances. La courbe s'interrompt quand "
             "le fruit n'est pas relevé (hors saison, et pas de relevés de mars à septembre 2020 : Covid).")
-    annee_min, annee_max = int(hebdo["annee"].min()), int(hebdo["annee"].max())
-    periode = st.slider("Période", annee_min, annee_max, (annee_min, annee_max))
-    st.plotly_chart(graphique_long_terme(hebdo[hebdo["annee"].between(*periode)], couleurs),
-                    width="stretch", config={"displayModeBar": False})
+    if st.toggle("Afficher l’historique des prix", key="voir_historique_fruits"):
+        annee_min, annee_max = int(hebdo["annee"].min()), int(hebdo["annee"].max())
+        periode = (annee_min, annee_max)
+        if annee_min < annee_max:
+            periode = st.slider("Années affichées", annee_min, annee_max,
+                                (max(annee_min, annee_max - 2), annee_max), key="periode_fruits")
+        vue = hebdo[hebdo["annee"].between(*periode)]
+        if vue.empty:
+            st.info("Aucun prix pour la période choisie.")
+        else:
+            st.plotly_chart(graphique_long_terme(vue, couleurs), width="stretch",
+                            config={"displayModeBar": False})
 
     source(f"Source : FranceAgriMer – RNM, marché 2503 « Fruits France DÉTAIL GMS », prix moyens "
            f"en € TTC le kg. Données récupérées le {date_donnees}. Traitement : projet AgroWatch.")

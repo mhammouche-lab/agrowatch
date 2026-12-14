@@ -15,9 +15,9 @@ dans le dossier dashboard/, la page apparaît toute seule. Sinon, on voit « à 
 
 import importlib
 import os
-import sqlite3
 import sys
 
+import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -26,78 +26,103 @@ st.set_page_config(page_title="AgroWatch", layout="wide",
                    page_icon=os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icone.svg"))
 
 from api import calculs  # noqa: E402
-from common.base import CHEMIN_BASE  # noqa: E402
-from dashboard.theme import appliquer_theme, cartes_kpi, en_tete, section, source  # noqa: E402
+from dashboard.theme import appliquer_theme, chargement_cotations, en_tete, section  # noqa: E402
+
+
+DONNEES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "clean")
+FICHIERS_ACCUEIL = ("rungis.csv", "grossistes_fruits_legumes.csv", "gms_fruits.csv", "gms_legumes.csv")
+
+
+def date_fr(jour):
+    return pd.Timestamp(jour).strftime("%d/%m/%Y") if jour else "Indisponible"
+
+
+@st.cache_data(show_spinner=False, max_entries=3)
+def chiffres_accueil(fichiers):
+    codes = set()
+    colonnes = ["date_debut", "libelle_brut", "origine", "variete", "conditionnement", "bio", "prix_ttc_kg"]
+    prix = pd.DataFrame(columns=colonnes)
+    for chemin, _ in fichiers:
+        if os.path.basename(chemin) == "rungis.csv":
+            prix = pd.read_csv(chemin, usecols=colonnes + ["code_marche"])
+            codes.update(prix["code_marche"].unique())
+        else:
+            codes.update(pd.read_csv(chemin, usecols=["code_marche"])["code_marche"].unique())
+    jours = sorted(prix["date_debut"].dropna().unique())[-2:]
+    if len(jours) < 2:
+        return len(codes), jours[-1] if jours else None, None, []
+    cle = ["libelle_brut", "origine", "variete", "conditionnement", "bio"]
+    prix = prix.loc[prix["prix_ttc_kg"].gt(0) & prix["libelle_brut"].notna()]
+    def extrait(jour):
+        return prix.loc[prix.date_debut.eq(jour)].drop_duplicates(cle, keep=False)[cle + ["prix_ttc_kg"]]
+    joint = extrait(jours[0]).merge(extrait(jours[1]), on=cle, suffixes=("_avant", "_apres"))
+    joint["ecart"] = joint["prix_ttc_kg_apres"] - joint["prix_ttc_kg_avant"]
+    changements = []
+    for sens, tri in (("Plus forte hausse", joint.loc[joint.ecart.gt(0)].nlargest(1, "ecart")),
+                      ("Plus forte baisse", joint.loc[joint.ecart.lt(0)].nsmallest(1, "ecart"))):
+        if not tri.empty:
+            ligne = tri.iloc[0]
+            changements.append((sens, ligne["libelle_brut"], ligne["prix_ttc_kg_apres"], ligne["ecart"]))
+    return len(codes), jours[-1], jours[0], changements
+
+
+@st.cache_data(show_spinner=False, max_entries=3)
+def nombre_rappels(modification):
+    return len(calculs.rappels()) if calculs.rappels_existent() else None
 
 
 def accueil():
     appliquer_theme()
     en_tete("AgroWatch : de la ferme au rayon",
-            "De combien le prix augmente-t-il entre le marché de gros et le rayon ? "
-            "Quand faut-il acheter ? Où trouver les rappels officiels ?")
-
+            "Comparez les cotations de fruits et légumes. Explorez les prix de saison et les rappels officiels.")
     with st.container(key="accueil_actions"):
-        panier, saison = st.columns(2)
-        if panier.button("Comparer mon panier", icon=":material/shopping_basket:",
-                         type="primary", width="stretch"):
-            st.switch_page(pages_par_route["panier"])
-        if saison.button("Voir les prix de saison", icon=":material/calendar_month:", width="stretch"):
-            st.switch_page(pages_par_route["fruits"])
+        a, b = st.columns(2)
+        a.page_link(pages_par_route["panier"], label="Comparer mon panier", icon=":material/shopping_basket:", width="stretch")
+        b.page_link(pages_par_route["fruits"], label="Voir les prix de saison", icon=":material/calendar_month:", width="stretch")
 
-    # --- Chiffres clés ---
-    lignes = []
-    nb_prix, nb_series = 0, 0
-    if os.path.exists(CHEMIN_BASE):
-        con = sqlite3.connect(CHEMIN_BASE)
-        for stade, code, n, du, au in con.execute(
-                "SELECT stade, code_marche, COUNT(*), MIN(date_debut), MAX(date_debut) "
-                "FROM prix GROUP BY stade, code_marche ORDER BY code_marche"):
-            lignes.append({"Données": f"Prix · {stade} (marché {code})", "Lignes": n,
-                           "Du": du, "Au": au})
-            nb_prix += n
-            nb_series += 1
-        con.close()
+    fichiers = []
+    for nom in FICHIERS_ACCUEIL:
+        chemin = os.path.join(DONNEES, nom)
+        if os.path.isfile(chemin):
+            fichiers.append((chemin, os.stat(chemin).st_mtime_ns))
+    with chargement_cotations("Chargement des cotations…"):
+        nb, dernier, precedent, changements = chiffres_accueil(tuple(fichiers))
+        rappels = os.path.join(DONNEES, "rappels.csv")
+        n_rappels = nombre_rappels(os.stat(rappels).st_mtime_ns if os.path.isfile(rappels) else 0)
+
+    section(None, "À la une")
+    if changements:
+        st.caption(f"Rungis · variation entre les relevés du {date_fr(precedent)} et du {date_fr(dernier)}, pour des références identiques.")
+        for col, (sens, nom, prix, ecart) in zip(st.columns(len(changements)), changements):
+            col.metric(sens, f"{prix:.2f} €/kg".replace(".", ","), f"{ecart:+.2f} €/kg".replace(".", ","))
+            col.caption(nom)
     else:
-        st.warning("Données de prix indisponibles pour le moment.")
-    nb_rappels, dernier = 0, "—"
-    if calculs.rappels_existent():
-        r = calculs.rappels()
-        nb_rappels = len(r)
-        dernier = f"{r['date_publication'].max():%d/%m/%Y}"
-        lignes.append({"Données": "Rappels · fruits et légumes", "Lignes": len(r),
-                       "Du": f"{r['date_publication'].min():%Y-%m-%d}",
-                       "Au": f"{r['date_publication'].max():%Y-%m-%d}"})
+        st.info("Aucune variation vérifiable entre deux relevés récents de Rungis.")
 
-    cartes_kpi([
-        {"motif": "mais", "libelle": "Relevés de prix", "valeur": f"{nb_prix:,}".replace(",", " "),
-         "detail": "RNM · FranceAgriMer ",
-         "badge": "chargés" if nb_prix else "en attente", "badge_ok": bool(nb_prix)},
-        {"motif": "verger", "libelle": "Stades de marché", "valeur": f"{nb_series} / 4",
-         "detail": "Gros, GMS, bio "},
-        {"motif": "sillons", "libelle": "Rappels officiels", "valeur": nb_rappels,
-         "detail": "RappelConso · DGCCRF ",
-         "badge": "chargés" if nb_rappels else "non disponibles", "badge_ok": bool(nb_rappels)},
-        {"motif": "ble", "libelle": "Dernier rappel", "valeur": dernier,
-         "detail": "Fruits et légumes"},
-    ])
+    section(None, "Les chiffres clés")
+    for col, (libelle, detail, route) in zip(st.columns(3), (
+        (f"{nb} séries de prix", "Marchés et rayons présents dans les fichiers de cotations.", "panier"),
+        (date_fr(dernier), "Date du dernier relevé disponible à Rungis.", "panier"),
+        (f"{n_rappels} rappels officiels" if n_rappels is not None else "Rappels indisponibles",
+         "Rappels de fruits et légumes dans les données chargées.", "rappels"),
+    )):
+        with col.container(border=True):
+            st.page_link(pages_par_route[route], label=libelle)
+            st.caption(detail)
 
-    section(None, "À propos de ce tableau de bord")
-    st.markdown(
-        "Ce tableau de bord rassemble les prix des fruits et légumes relevés chaque semaine par "
-        "le **Réseau des Nouvelles des Marchés** (FranceAgriMer) : au marché de gros de Rungis, "
-        "en grande surface et en magasin bio, depuis 2015. Il ajoute les **rappels officiels** "
-        "de produits publiés par l'État.\n\n"
-        "Commencez par **Les 3 réponses**, puis explorez chaque page dans le menu à gauche.")
 
-    section(None, "Les données chargées")
-    if lignes:
-        st.dataframe(lignes, hide_index=True, width="stretch")
-    st.caption("Les mêmes données sont disponibles en JSON avec l'API : `uvicorn api.main:app --reload`, "
-               "puis http://127.0.0.1:8000/docs")
-
-    source("Sources : FranceAgriMer – RNM (rnm.franceagrimer.fr), réutilisation autorisée avec mention "
-           "de la source ; RappelConso V2, DGCCRF (Licence Ouverte 2.0). "
-           "Projet M1 Data & IA, Eugenia School.")
+def pied_de_page():
+    st.markdown("""
+<section class="aw-footer" aria-label="Sources et mentions">
+  <strong>AgroWatch · Observatoire des prix des fruits et légumes</strong>
+  <div>Prix : <a href="https://rnm.franceagrimer.fr/rnm/">FranceAgriMer – Réseau des nouvelles des marchés (RNM)</a>.
+       Rappels : <a href="https://rappel.conso.gouv.fr/">RappelConso – DGCCRF</a>.</div>
+  <div><a href="https://rnm.franceagrimer.fr/rnm/enquetes.shtml">Méthodologie des relevés</a> ·
+       <a href="https://rnm.franceagrimer.fr/rnm/infolegal.shtml">Mentions et réutilisation des données RNM</a> ·
+       <a href="https://github.com/mhammouche-lab/agrowatch/issues">Contact équipe AgroWatch</a></div>
+  <div>Prix d’observation, sans commande ni paiement. Projet M1 Data &amp; IA, Eugenia School.</div>
+</section>
+""", unsafe_allow_html=True)
 
 
 def page_a_venir(titre, qui):
@@ -161,22 +186,40 @@ for titre, module, qui, adresse, icone in PAGES:
 
 st.html("""
 <style>
-.st-key-accueil_actions {
-    padding:1rem 1.2rem; border:1px solid #1f5a2e3b; border-radius:16px;
-    background:linear-gradient(130deg,#3e9b3a12,#f6b31b12);
+[data-testid="stAppDeployButton"], [data-testid="stMainMenu"], #MainMenu,
+[data-testid="stStatusWidget"], [data-testid="InputInstructions"] {display:none!important;}
+[data-testid="stSidebarNavLink"] {min-height:44px; height:auto; white-space:normal;}
+[data-testid="stSidebarNavLink"] span {white-space:normal; overflow-wrap:anywhere; color:#f5fff3;}
+[data-testid="stSidebarNavLink"][aria-current="page"] span {color:#0b4a24;}
+[data-testid="stAppViewContainer"] :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible {
+    outline:3px solid #134c28 !important; outline-offset:3px !important;
 }
-.st-key-accueil_actions button {
-    min-height:3.3rem; border-radius:12px; font-weight:650;
+[data-testid="stSidebar"] :is(a,button):focus-visible {
+    outline:3px solid #f6b31b !important; outline-offset:3px !important;
 }
-.st-key-accueil_actions button[kind="primary"] {
-    background:#1f5a2e; border-color:#1f5a2e; color:white;
+[data-testid="stMain"] :is(button,[role=tab],summary) {min-height:44px;}
+[data-testid="stMain"] [role=radiogroup] label {min-height:44px;}
+[data-testid="stMain"] small, [data-testid="stMain"] [data-testid="stCaptionContainer"] {
+    color:#445749;
 }
-.st-key-accueil_actions button[kind="secondary"] {
-    background:#fff; border:2px solid #1f5a2e; color:#1f5a2e;
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] :is(div,span) {white-space:normal; overflow:visible; text-overflow:clip;}
+.st-key-agrowatch_retour button {color:#1f5a2e; font-weight:650;}
+.st-key-accueil_actions [data-testid="stPageLink"] a {
+    min-height:50px; border:2px solid #1f5a2e; border-radius:12px; font-weight:700; padding:.45rem .8rem;
 }
-[data-testid="stSidebarNavLink"] {min-height:44px;height:auto;white-space:normal;}
-[data-testid="stSidebarNavLink"] span {white-space:normal;overflow-wrap:anywhere;}
-.st-key-agrowatch_retour button {color:#1f5a2e;font-weight:650;min-height:44px;}
+.st-key-accueil_actions [data-testid="stColumn"]:first-child a {background:#1f5a2e;color:white;}
+.aw-footer {margin-top:2rem;padding:1.15rem 0;border-top:1px solid #afbaa9; color:#394d40; overflow-wrap:anywhere;}
+.aw-footer a {color:#1f5a2e;text-decoration:underline;}
+@media (max-width:640px) {
+    [data-testid="stMainBlockContainer"] {padding-left:1rem;padding-right:1rem;}
+    [data-testid="stMain"] [data-testid="stHorizontalBlock"] {flex-wrap:wrap;}
+    [data-testid="stMain"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {flex:1 1 100%;min-width:0;}
+    [data-testid="stMain"] [data-testid="stPlotlyChart"],
+    [data-testid="stMain"] [data-testid="stDataFrame"] {max-width:100%; min-width:0;}
+    .aw-bandeau .texte {padding:1.2rem !important;}
+    .aw-bandeau h1 {font-size:1.75rem !important;}
+    .aw-kpis, .aw-cotes {grid-template-columns:minmax(0,1fr) !important;}
+}
 </style>
 """)
 page = st.navigation(pages)
@@ -194,3 +237,4 @@ if page.url_path != accueil_route:
             st.switch_page(pages_par_url[precedente])
 
 page.run()
+pied_de_page()
