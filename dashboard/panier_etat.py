@@ -102,10 +102,13 @@ def ajouter_article(marche, reference, date_iso, *, signature=None, kg=1.0, prix
     return identifiant
 
 
+DELAI_ANNULATION = 30
+
+
 def retirer_article(identifiant):
     article = articles().pop(identifiant, None)
     if article is not None:
-        st.session_state["panier_annulation"] = (monotonic() + 10, identifiant, article)
+        st.session_state["panier_annulation"] = (monotonic() + DELAI_ANNULATION, identifiant, article)
         sauvegarder()
         st.toast("Article retiré")
 

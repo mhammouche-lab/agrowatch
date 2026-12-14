@@ -317,7 +317,7 @@ def repere_saisonnier(df, jour, ligne):
     return median(median(v) for v in series.values()), len(series), annees
 
 
-def presenter_recherche(mot, catalogue, historiques, marche, jours):
+def presenter_recherche(mot, catalogue, jours):
     if not mot:
         st.caption("Saisissez un aliment pour afficher les articles à ajouter.")
         return
@@ -379,13 +379,12 @@ def panneau_panier(panier, historiques, colonne):
         total = st.empty()
         st.caption("Observatoire des prix TTC. Aucun achat, paiement, frais de livraison, supplément de TVA ou remise appliqué.")
         if etat.annulation_disponible():
-            st.caption("Article retiré. Annulation possible pendant 10 secondes.")
+            st.caption(f"Article retiré. Annulation possible pendant {etat.DELAI_ANNULATION} secondes.")
             st.button("Annuler le retrait", on_click=etat.annuler_retrait)
         if not panier:
             st.info("🧺 Votre panier est vide. Recherchez un article ou découvrez les relevés par rayon.")
-            fruit, legume = st.columns(2)
-            fruit.link_button("Voir les fruits", etat.lien("/fruits"))
-            legume.link_button("Voir les légumes", etat.lien("/legumes"))
+            st.link_button("Voir les fruits", etat.lien("/fruits"), width="stretch")
+            st.link_button("Voir les légumes", etat.lien("/legumes"), width="stretch")
         for id, choix in panier.items():
             ref, marche, jour = (choix[c] for c in ("reference", "marche", "date"))
             kg = choix["kg"]
@@ -776,6 +775,8 @@ def afficher():
         white-space:normal !important; overflow:visible !important; text-overflow:clip !important;
         overflow-wrap:normal; line-height:1.2;
     }
+    [class*="st-key-aw_pas_"] button p {word-break:normal !important; overflow-wrap:normal !important;}
+    [class*="st-key-aw_pas_"] button {padding-inline:.25rem;}
     [class*="st-key-aw_pas_"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
         flex:1 1 calc(50% - .5rem) !important; min-width:0 !important;
     }
@@ -790,10 +791,10 @@ def afficher():
         if mot and bornes:
             recherche_periode(mot, {m: recherche[m] for m in autres}, bornes, panier)
         elif mot:
-            dates_recherche = dict(jours)
-            dates_recherche[marche] = cible if cible in dates[marche] else None
-            index = {m: index_cotation(recherche[m], dates_recherche[m]) for m in autres}
-            presenter_recherche(mot, index, recherche, marche, dates_recherche)
+            # Rechercher sur le relevé réellement affiché, même si sa date diffère
+            # de la date choisie (un autre jour de la même semaine RNM).
+            index = {m: index_cotation(recherche[m], jours[m]) for m in autres}
+            presenter_recherche(mot, index, jours)
         else:
             st.caption("Saisissez un aliment pour commencer.")
     etat.sauvegarder()
