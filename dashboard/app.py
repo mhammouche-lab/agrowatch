@@ -207,7 +207,9 @@ st.html("""
 .st-key-accueil_actions [data-testid="stPageLink"] a {
     min-height:50px; border:2px solid #1f5a2e; border-radius:12px; font-weight:700; padding:.45rem .8rem;
 }
-.st-key-accueil_actions [data-testid="stColumn"]:first-child a {background:#1f5a2e;color:white;}
+.st-key-accueil_actions [data-testid="stColumn"]:first-child a {background:#174726;color:#fff;}
+.st-key-accueil_actions [data-testid="stColumn"]:first-child a :is(p,span,svg) {color:#fff !important;}
+.st-key-accueil_actions [data-testid="stColumn"]:first-child a:hover {background:#0b351c;}
 .aw-footer {margin-top:2rem;padding:1.15rem 0;border-top:1px solid #afbaa9; color:#394d40; overflow-wrap:anywhere;}
 .aw-footer a {color:#1f5a2e;text-decoration:underline;}
 @media (max-width:640px) {

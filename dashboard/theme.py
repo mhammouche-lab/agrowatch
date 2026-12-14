@@ -278,7 +278,7 @@ def cotes(lignes):
         blocs.append(
             f'<div class="aw-cote"><div class="nom"><span class="pastille" '
             f'style="background:{l["couleur"]}"></span>{html.escape(l["nom"])}</div>'
-            f'<div class="prix">{l["prix"]:.2f} € <small>/ kg</small></div>{ecart}'
+            f'<div class="prix">{format(l["prix"], ".2f").replace(".", ",")} € <small>/ kg</small></div>{ecart}'
             f'<div class="detail">{html.escape(l["detail"])}</div></div>')
     st.markdown(f'<div class="aw-cotes">{"".join(blocs)}</div>', unsafe_allow_html=True)
 

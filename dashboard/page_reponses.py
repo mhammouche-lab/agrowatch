@@ -59,14 +59,14 @@ def graphique_coefficients(resume):
     fig = go.Figure(go.Bar(
         x=r["coefficient_median"], y=[p.capitalize() for p in r["produit"]], orientation="h",
         marker_color=TERRE_CUITE,
-        text=[f"× {c:.1f}" for c in r["coefficient_median"]], textposition="outside",
+        text=[f"× {format(c, '.1f').replace('.', ',')}" for c in r["coefficient_median"]], textposition="outside",
         customdata=r[["prix_gros_moyen", "prix_rayon_moyen"]].values,
         hovertemplate="%{y} : × %{x:.2f}<br>gros %{customdata[0]:.2f} €/kg, "
                       "rayon %{customdata[1]:.2f} €/kg<extra></extra>"))
     fig.add_vline(x=1, line_color=ENCRE_CLAIRE, line_dash="dot")
     fig.update_xaxes(title_text="Prix en rayon ÷ prix de gros (médiane)",
                      range=[0, r["coefficient_median"].max() * 1.15])
-    return mise_en_forme(fig, hauteur=100 + 34 * len(r)).update_layout(margin_b=55)
+    return mise_en_forme(fig, hauteur=100 + 34 * len(r)).update_layout(separators=", ", margin_b=55)
 
 
 def graphique_gros_rayon(serie):
@@ -79,7 +79,7 @@ def graphique_gros_rayon(serie):
                              fill="tonexty", fillcolor="rgba(181,86,43,0.10)",
                              hovertemplate="%{x|%d/%m/%Y} : %{y:.2f} €/kg<extra>gros</extra>"))
     fig.update_yaxes(title_text="€ TTC / kg", rangemode="tozero")
-    return mise_en_forme(axe_temps(fig), hauteur=420)
+    return mise_en_forme(axe_temps(fig), hauteur=420).update_layout(separators=", ")
 
 
 def graphique_calendrier(saison, produits):
@@ -96,7 +96,7 @@ def graphique_calendrier(saison, produits):
         hoverongaps=False))
     fig.update_yaxes(autorange="reversed", showgrid=False)
     fig.update_xaxes(showline=False, ticks="", side="top")
-    return mise_en_forme(fig, hauteur=max(280, 125 + 38 * len(tableau)))
+    return mise_en_forme(fig, hauteur=max(280, 125 + 38 * len(tableau))).update_layout(separators=", ")
 
 
 # ---------------------------------------------------------------------------
@@ -124,8 +124,8 @@ def question_1():
     resume = calculs.resume_ecart(ecart)
 
     k1, k2, k3 = st.columns(3)
-    k1.metric("Coefficient médian (tous produits)", f"× {ecart['coefficient'].median():.2f}")
-    k2.metric("Écart médian", f"+{ecart['ecart_pct'].median():.0f} %")
+    k1.metric("Ratio médian", f"× {format(ecart['coefficient'].median(), '.2f').replace('.', ',')}")
+    k2.metric("Écart médian", f"{ecart['ecart_pct'].median():+.0f} %")
     k3.metric("Semaines comparées", ecart["semaine"].nunique())
 
     st.markdown("**Combien de fois plus cher en rayon qu'au marché de gros ?**")
@@ -168,11 +168,11 @@ def question_2():
     c = calculs.conseil_achat(produit)
     if c:
         k1, k2, k3 = st.columns(3)
-        k1.metric(f"Prix semaine du {pd.Timestamp(c['semaine']):%d/%m/%Y}", f"{c['prix_ttc_kg']:.2f} €/kg",
+        k1.metric(f"Prix semaine du {pd.Timestamp(c['semaine']):%d/%m/%Y}", f"{format(c['prix_ttc_kg'], '.2f').replace('.', ',')} €/kg",
                   delta=None if c["ecart_pct"] is None else f"{c['ecart_pct']:+.0f} % vs d'habitude",
                   delta_color="inverse")
         k2.metric("Prix habituel à cette période",
-                  "—" if c["prix_habituel"] is None else f"{c['prix_habituel']:.2f} €/kg")
+                  "—" if c["prix_habituel"] is None else f"{format(c['prix_habituel'], '.2f').replace('.', ',')} €/kg")
         k3.metric("Mois les moins chers", ", ".join(c["mois_moins_chers"]) or "—")
         st.markdown(f"**{c['verdict']}**")
 

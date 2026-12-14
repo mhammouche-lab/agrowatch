@@ -184,7 +184,7 @@ def graphique_annee(annee, cette_annee, bande, couleur):
                              hovertemplate="%{customdata} : %{y:.2f} €/kg<extra>" + str(annee) + "</extra>"))
     _axe_mois(fig)
     fig.update_yaxes(title_text="€ TTC / kg", rangemode="tozero")
-    return mise_en_forme(fig, hauteur=360)
+    return mise_en_forme(fig, hauteur=360).update_layout(separators=", ")
 
 
 def graphique_calendrier(saison, produits):
@@ -203,7 +203,7 @@ def graphique_calendrier(saison, produits):
         hoverongaps=False))
     fig.update_yaxes(autorange="reversed", showgrid=False)
     fig.update_xaxes(showline=False, ticks="", side="top")
-    return mise_en_forme(fig, hauteur=max(280, 125 + 46 * len(tableau)))
+    return mise_en_forme(fig, hauteur=max(280, 125 + 46 * len(tableau))).update_layout(separators=", ")
 
 
 def graphique_long_terme(hebdo, couleurs):
@@ -215,7 +215,7 @@ def graphique_long_terme(hebdo, couleurs):
                       hovertemplate="%{x|%d/%m/%Y} : %{y:.2f} €/kg<extra>%{fullData.name}</extra>")
     fig.for_each_trace(lambda t: t.update(name=t.name.capitalize()))
     fig.update_yaxes(rangemode="tozero")
-    return mise_en_forme(axe_temps(fig), hauteur=420)
+    return mise_en_forme(axe_temps(fig), hauteur=420).update_layout(separators=", ")
 
 
 # ---------------------------------------------------------------------------
@@ -265,7 +265,7 @@ def afficher():
         if hors_saison:
             detail = f"Hors saison · dernier relevé le {c['date']:%d/%m/%Y}"
         elif c["habituel"]:
-            detail = f"Habituellement {c['habituel']:.2f} €/kg à cette période"
+            detail = f"Habituellement {format(c['habituel'], '.2f').replace('.', ',')} €/kg à cette période"
         else:
             detail = "Pas assez d'historique pour comparer"
         lignes.append({"nom": produit.capitalize(), "couleur": couleurs[produit], "prix": c["prix"],

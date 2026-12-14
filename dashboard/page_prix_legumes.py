@@ -76,7 +76,7 @@ def graphique_indice(evo, couleurs, premiere):
     fig.for_each_trace(lambda t: t.update(name=t.name.capitalize()))
     fig.add_hline(y=100, line=dict(color=ENCRE_CLAIRE, width=1, dash="dot"))
     fig.update_xaxes(title_text="Année", dtick=1, automargin=True)
-    return mise_en_forme(fig, hauteur=420)
+    return mise_en_forme(fig, hauteur=420).update_layout(separators=", ")
 
 
 def graphique_volatilite(vol):
@@ -93,7 +93,7 @@ def graphique_volatilite(vol):
                       "%{customdata[2]:.1f} %<extra></extra>"))
     fig.update_xaxes(title_text="Coefficient de variation moyen dans l'année (%)", rangemode="tozero")
     fig.update_yaxes(showgrid=False)
-    return mise_en_forme(fig, hauteur=80 + 28 * len(classe))
+    return mise_en_forme(fig, hauteur=80 + 28 * len(classe)).update_layout(separators=", ")
 
 
 def graphique_hebdo(hebdo, couleurs):
@@ -104,7 +104,7 @@ def graphique_hebdo(hebdo, couleurs):
                       hovertemplate="%{x|%d/%m/%Y} : %{y:.2f} €/kg<extra>%{fullData.name}</extra>")
     fig.for_each_trace(lambda t: t.update(name=t.name.capitalize()))
     fig.update_yaxes(rangemode="tozero")
-    return mise_en_forme(axe_temps(fig), hauteur=420)
+    return mise_en_forme(axe_temps(fig), hauteur=420).update_layout(separators=", ")
 
 
 # ---------------------------------------------------------------------------
@@ -156,7 +156,7 @@ def afficher():
         if hors_saison:
             detail = f"Pas relevé récemment · dernier prix le {c['date']:%d/%m/%Y}"
         elif c["habituel"]:
-            detail = f"Habituellement {c['habituel']:.2f} €/kg à cette période"
+            detail = f"Habituellement {format(c['habituel'], '.2f').replace('.', ',')} €/kg à cette période"
         else:
             detail = "Pas assez d'historique pour comparer"
         lignes.append({"nom": produit.capitalize(), "couleur": couleurs[produit], "prix": c["prix"],
@@ -196,7 +196,7 @@ def afficher():
         st.plotly_chart(graphique_volatilite(vol.head(12)), width="stretch", config={"displayModeBar": False})
         plus, moins = vol.iloc[0], vol.iloc[-1]
         st.markdown(f"**Le plus instable** · {plus['produit'].capitalize()} : entre "
-                    f"{plus['prix_min_annee']:.2f} et {plus['prix_max_annee']:.2f} €/kg dans une même année, "
+                    f"{format(plus['prix_min_annee'], '.2f').replace('.', ',')} et {format(plus['prix_max_annee'], '.2f').replace('.', ',')} €/kg dans une même année, "
                     f"en moyenne. **Le plus stable** · {moins['produit'].capitalize()}.")
 
     # --- 4. Semaine après semaine ---
