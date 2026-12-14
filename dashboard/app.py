@@ -128,10 +128,33 @@ PAGES = [
     ("Rappels", "page_rappels", "personne 5", "rappels", ":material/campaign:"),
 ]
 
+try:
+    from dashboard.panier_etat import hydrater, compter_articles, total_courant, couverture_courante
+except ModuleNotFoundError as erreur:
+    if erreur.name != "dashboard.panier_etat":
+        raise
+    hydrater = lambda: None
+    compter_articles = lambda: 0
+    total_courant = lambda: None
+    couverture_courante = lambda: (0, 0)
+hydrater()
+nombre_panier = compter_articles()
+montant_panier = total_courant()
+badge = ""
+if nombre_panier:
+    badge = f" ({nombre_panier} article{'s' if nombre_panier > 1 else ''}"
+    if montant_panier is not None:
+        couverture = couverture_courante()
+        prefixe = " · sous-total " if couverture and len(set(couverture)) > 1 else " · "
+        badge += prefixe + f"{montant_panier:.2f} €".replace(".", ",")
+    badge += ")"
+
 pages = []
 pages_par_route = {}
 for titre, module, qui, adresse, icone in PAGES:
     fonction = accueil if module is None else charger_page(module, titre, qui)
+    if adresse == "panier" and badge:
+        titre = "Mon panier" + badge
     pages.append(st.Page(fonction, title=titre, url_path=adresse, icon=icone,
                          default=(module is None)))
     pages_par_route[adresse] = pages[-1]
@@ -151,11 +174,11 @@ st.html("""
 .st-key-accueil_actions button[kind="secondary"] {
     background:#fff; border:2px solid #1f5a2e; color:#1f5a2e;
 }
+[data-testid="stSidebarNavLink"] {min-height:44px;height:auto;white-space:normal;}
+[data-testid="stSidebarNavLink"] span {white-space:normal;overflow-wrap:anywhere;}
 .st-key-agrowatch_retour button {color:#1f5a2e;font-weight:650;min-height:44px;}
 </style>
 """)
-from dashboard.panier_etat import hydrater
-hydrater()
 page = st.navigation(pages)
 accueil_route = pages_par_route["accueil"].url_path
 pages_par_url = {p.url_path: p for p in pages}

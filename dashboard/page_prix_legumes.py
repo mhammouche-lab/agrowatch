@@ -29,6 +29,8 @@ from common.base import CHEMIN_BASE, lire_prix  # noqa: E402
 from dashboard.theme import (ENCRE_CLAIRE, SAUGE, TERRE_CUITE, appliquer_theme, cotes,  # noqa: E402
                              couleurs_pour, en_tete, mise_en_forme, section, source)
 
+from dashboard.controles_prix import ajouter_depuis_rayon
+
 CODE_MARCHE = 2502
 
 
@@ -158,6 +160,7 @@ def afficher():
         lignes.append({"nom": produit.capitalize(), "couleur": couleurs[produit], "prix": c["prix"],
                        "ecart_pct": None if hors_saison else c["ecart_pct"], "detail": detail})
     cotes(lignes)
+    ajouter_depuis_rayon(df[df["produit"].isin(choix)], "GMS légumes", "legumes")
 
     if len(annees) < 2:
         st.info("Il faut au moins deux années complètes de relevés pour les sections suivantes : "

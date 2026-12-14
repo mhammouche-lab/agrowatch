@@ -26,6 +26,8 @@ from common.base import CHEMIN_BASE, lire_prix
 from dashboard.theme import (ECHELLE_PRIX, ENCRE_CLAIRE, appliquer_theme, cotes, couleurs_pour,
                              en_tete, mise_en_forme, section, source)
 
+from dashboard.controles_prix import ajouter_depuis_rayon
+
 CODE_MARCHE = 2503
 MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
         "juil.", "août", "sept.", "oct.", "nov.", "déc."]
@@ -267,6 +269,7 @@ def afficher():
         lignes.append({"nom": produit.capitalize(), "couleur": couleurs[produit], "prix": c["prix"],
                        "ecart_pct": None if hors_saison else c["ecart_pct"], "detail": detail})
     cotes(lignes)
+    ajouter_depuis_rayon(df[df["produit"].isin(choix)], "GMS fruits", "fruits")
 
     # --- 2. Cette année face aux années précédentes ---
     section(2, "Cette année face aux années précédentes",

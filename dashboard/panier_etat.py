@@ -1,5 +1,6 @@
 """État du panier, indépendant des widgets et des pages."""
 from datetime import date
+from decimal import Decimal, ROUND_HALF_UP
 from hashlib import sha256
 import json
 from math import isfinite
@@ -16,7 +17,7 @@ PARAMETRE = "panier"
 CLE = "panier_v2"
 PREFERENCES = ("panier_date", "panier_marche_actif", "panier_reference_gros",
                "panier_circuit", "panier_type", "panier_production", "panier_mode",
-               "panier_debut", "panier_fin", "panier_mode_periode", "panier_famille")
+               "panier_debut", "panier_fin", "panier_mode_periode", "panier_famille", "panier_recherche_large", "panier_filtre_modifie")
 
 
 def _fichier(jeton):
@@ -53,9 +54,17 @@ def hydrater():
 
 def sauvegarder():
     etat = hydrater()
+    lignes = [Decimal(str(a["prix"])) * Decimal(str(a["kg"])) for a in etat["articles"].values()
+              if isinstance(a.get("prix"), (int, float)) and isfinite(a["prix"]) and a["prix"] > 0]
+    etat["total"] = float(sum((m.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) for m in lignes), Decimal(0))) if lignes else None
+    etat["couverture"] = len(lignes)
     etat["preferences"] = {cle: st.session_state[cle] for cle in PREFERENCES
                            if cle in st.session_state}
-    if not etat["articles"] and not st.session_state.get(JETON):
+    if not (etat["articles"] or st.session_state.get(JETON) or
+            st.session_state.get("panier_filtre_modifie") or st.session_state.get("panier_recherche_large") or
+            st.session_state.get("panier_production", "Tous") != "Tous" or
+            st.session_state.get("panier_marche_actif", "Rungis") != "Rungis" or
+            st.session_state.get("panier_mode_periode", "Date") != "Date"):
         return
     jeton = st.session_state.setdefault(JETON, uuid4().hex)
     DOSSIER.mkdir(parents=True, exist_ok=True)
@@ -111,6 +120,11 @@ def annuler_retrait():
 def annulation_disponible():
     retrait = st.session_state.get("panier_annulation")
     return bool(retrait and monotonic() < retrait[0])
+
+
+def lien(route):
+    jeton = st.session_state.get(JETON)
+    return f"{route}?{PARAMETRE}={jeton}" if jeton else route
 
 
 def compter_articles():
