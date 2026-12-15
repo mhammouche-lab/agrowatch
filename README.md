@@ -132,8 +132,6 @@ $env:AGROWATCH_CONTACT = "votre.adresse@ecole.fr"     # Windows (PowerShell)
 
 ## Qui fait quoi
 
-**Les consignes étape par étape :** [pour tous](docs/personnes/README.md) · [personne 1](docs/personnes/personne-1.md) · [personne 2](docs/personnes/personne-2.md) · [personne 3](docs/personnes/personne-3.md) · [personne 4](docs/personnes/personne-4.md) · [personne 5](docs/personnes/personne-5.md)
-
 ### Personne 1 : fruits et viande en grande surface
 **Source :** RNM, Fruits France DETAIL GMS, marché **2503** (rnm.franceagrimer.fr/prix?M2503:MARCHE), € TTC/kg, chaque semaine depuis 2015. **En plus :** viande en grande surface **2501** ; grossistes œufs **1458**, fleurs **122**, produits laitiers **155** et **3017**.
 
