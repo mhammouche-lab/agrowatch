@@ -17,3 +17,5 @@ venv/
 .DS_Store
 .env
 data/mes_produits.json
+
+.panier-etats/
