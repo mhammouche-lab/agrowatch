@@ -1,7 +1,7 @@
 """
 Scraping commun du site du RNM (rnm.franceagrimer.fr). Tout le monde utilise ce fichier.
 
-Le principe, en 3 étapes (comme dans le cours) :
+Le principe, en 3 étapes :
     1. requests  : on envoie le formulaire du site (code du marché + date)   -> telecharger_page()
     2. BeautifulSoup : on lit le tableau des prix dans la page               -> lire_page()
     3. on renvoie une ligne (un dictionnaire) par prix                       -> recuperer_semaine()
