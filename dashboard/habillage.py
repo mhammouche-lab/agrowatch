@@ -4,7 +4,7 @@ Habillage « moderne » du dashboard AgroWatch (personne 5).
 Mêmes couleurs, même logo et mêmes motifs que dashboard/theme.py, avec une mise en page
 de tableau de bord professionnel :
     - tout l'habillage par défaut de Streamlit est masqué (en-tête, menu, pied de page) ;
-    - barre latérale blanche : logo, rubriques du menu, carte « état des données » en bas ;
+    - barre latérale vert nuit : logo, page active en jaune blé, rubriques du menu, carte « état des données » en bas ;
     - barre du haut : titre de la page, recherche, lien vers la source ;
     - en-tête de page en carte blanche (texte à gauche, image des motifs à droite) + cartes de chiffres clés ;
     - fond neutre, cartes blanches arrondies, ombre légère, onglets en contrôle segmenté ;
@@ -30,6 +30,7 @@ from dashboard import motifs, theme
 # ---------------------------------------------------------------------------
 ACCENT = theme.VERT_FORET   # #1F5A2E : la seule couleur d'accent (liens actifs, boutons)
 ACCENT_CLAIR = "#EAF3E6"    # fond très clair de l'accent
+JAUNE_CLAIR = "#FDF1D2"     # fond très clair du jaune blé
 FOND = "#F4F6F3"            # fond de page
 SURFACE = "#FFFFFF"         # cartes
 TRAIT = "#E7EAE5"           # traits de 1 px
@@ -83,16 +84,8 @@ def _image(nom):
         return "data:image/svg+xml;base64," + base64.b64encode(f.read()).decode()
 
 
-def _logo_texte_fonce():
-    """Le même logo, avec « Agro » en vert foncé pour les fonds blancs."""
-    with open(os.path.join(_ICI, "assets", "logo.svg"), encoding="utf-8") as f:
-        svg = f.read().replace('fill="#FFFFFF"', f'fill="{theme.VERT_NUIT}"')
-    svg = svg.replace('<tspan fill="#F6B31B">', f'<tspan fill="{theme.VERT}">')
-    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
-
-
 ICONE = _image("icone.svg")
-LOGO_FONCE = _logo_texte_fonce()
+LOGO = _image("logo.svg")
 BANNIERE = motifs.en_url(motifs.mosaique(6, 2))
 
 _CARTE = f"background: {SURFACE}; border: 1px solid {TRAIT} !important; border-radius: {RAYON}; box-shadow: {OMBRE};"
@@ -119,12 +112,12 @@ _CSS = f"""
   .stApp [data-testid="stElementContainer"]:has(> [data-testid="stEmpty"]) {{ display: none; }}
   .stApp [data-testid="stMain"] {{ padding-left: {MENU}px; }}
 
-  /* ============ 3. Barre latérale blanche : logo, rubriques, carte d'état en bas ============ */
+  /* ============ 3. Barre latérale verte : logo, rubriques, carte d'état en bas ============ */
   .stApp section[data-testid="stSidebar"] {{ position: fixed !important; top: 0; left: 0; bottom: 0;
       z-index: 999990; width: {MENU}px !important; min-width: {MENU}px !important; max-width: {MENU}px !important;
-      background: {SURFACE}; border-right: 1px solid {TRAIT}; transform: none !important; box-shadow: none; }}
-  .stApp [data-testid="stSidebarContent"] {{ padding: 72px 0 0 0 !important; background: {SURFACE};
-      background-image: url("{LOGO_FONCE}"); background-repeat: no-repeat; background-size: 150px auto;
+      background: {theme.VERT_NUIT}; border-right: 0; transform: none !important; box-shadow: none; }}
+  .stApp [data-testid="stSidebarContent"] {{ padding: 72px 0 120px 0 !important; background-color: {theme.VERT_NUIT};
+      background-image: url("{LOGO}"); background-repeat: no-repeat; background-size: 150px auto;
       background-position: 20px 16px; }}
   .stApp [data-testid="stSidebarContent"]::after {{ display: none !important; }}
   .stApp [data-testid="stSidebarUserContent"] {{ padding: 0 !important; }}
@@ -133,26 +126,26 @@ _CSS = f"""
   .stApp [data-testid="stSidebarNavItems"] {{ padding: 0 !important; margin: 0; max-height: none; }}
   .stApp [data-testid="stNavSectionHeader"] {{ margin: 20px 0 6px 0; padding: 0 12px; }}
   .stApp [data-testid="stNavSectionHeader"], .stApp [data-testid="stNavSectionHeader"] * {{
-      color: {TEXTE_3} !important; font-size: 0.7rem !important; font-weight: 600 !important;
+      color: {theme.BLE} !important; font-size: 0.7rem !important; font-weight: 600 !important;
       text-transform: uppercase; letter-spacing: 0.08em; }}
   .stApp [data-testid="stSidebarNavLink"] {{ height: 40px; border-radius: 10px; margin: 2px 0;
       padding: 0 10px !important; gap: 10px; white-space: nowrap; }}
   .stApp [data-testid="stSidebarNavLink"] [data-testid="stIconMaterial"] {{ font-size: 20px !important;
-      color: {TEXTE_3} !important; }}
-  .stApp [data-testid="stSidebarNavLink"] span[label] p {{ color: {TEXTE_2} !important;
+      color: #A9C9A4 !important; }}
+  .stApp [data-testid="stSidebarNavLink"] span[label] p {{ color: #E8F2E3 !important;
       font-size: 0.9rem; font-weight: 500; }}
-  .stApp [data-testid="stSidebarNavLink"]:hover {{ background: #F2F4F1 !important; }}
-  .stApp [data-testid="stSidebarNavLink"][aria-current="page"] {{ background: {ACCENT_CLAIR} !important; }}
+  .stApp [data-testid="stSidebarNavLink"]:hover {{ background: rgba(255, 255, 255, .08) !important; }}
+  .stApp [data-testid="stSidebarNavLink"][aria-current="page"] {{ background: {theme.BLE} !important; }}
   .stApp [data-testid="stSidebarNavLink"][aria-current="page"] [data-testid="stIconMaterial"],
-  .stApp [data-testid="stSidebarNavLink"][aria-current="page"] span[label] p {{ color: {ACCENT} !important;
+  .stApp [data-testid="stSidebarNavLink"][aria-current="page"] span[label] p {{ color: {theme.VERT_NUIT} !important;
       font-weight: 600; }}
   .p5-etat-carte {{ position: fixed; left: 16px; bottom: 16px; width: {MENU - 32}px; box-sizing: border-box;
-      background: {FOND}; border: 1px solid {TRAIT}; border-radius: 14px; padding: 14px 16px; }}
+      background: #14592F; border: 1px solid #2A6B41; border-radius: 14px; padding: 12px 16px; }}
   .p5-etat-carte .t {{ display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.86rem;
-      color: {TEXTE}; }}
-  .p5-etat-carte .point {{ width: 8px; height: 8px; border-radius: 50%; background: {theme.VERT};
-      box-shadow: 0 0 0 3px {ACCENT_CLAIR}; }}
-  .p5-etat-carte .d {{ color: {TEXTE_2}; font-size: 0.8rem; margin-top: 4px; line-height: 1.45; }}
+      color: #FFFFFF; }}
+  .p5-etat-carte .point {{ width: 8px; height: 8px; border-radius: 50%; background: {theme.BLE};
+      box-shadow: 0 0 0 3px rgba(246, 179, 27, .25); }}
+  .p5-etat-carte .d {{ color: #C9DEC4; font-size: 0.8rem; margin-top: 4px; line-height: 1.45; }}
 
   /* ============ 4. Barre du haut (conteneur « p5-topbar ») ============ */
   .stApp .st-key-p5-topbar {{ position: sticky; top: 0; z-index: 1000; background: rgba(244, 246, 243, .86);
@@ -198,7 +191,7 @@ _CSS = f"""
   .p5-stat {{ {_CARTE} padding: 18px 20px; }}
   .p5-stat .h {{ display: flex; align-items: center; gap: 10px; color: {TEXTE_2}; font-size: 0.84rem;
       font-weight: 500; }}
-  .p5-stat .ic {{ width: 34px; height: 34px; border-radius: 10px; background: {ACCENT_CLAIR}; display: grid;
+  .p5-stat .ic {{ width: 34px; height: 34px; border-radius: 10px; background: {JAUNE_CLAIR}; display: grid;
       place-items: center; flex: none; }}
   .p5-stat .v {{ font-size: 1.7rem; font-weight: 650; color: {TEXTE}; letter-spacing: -0.025em;
       margin-top: 14px; line-height: 1.1; }}
@@ -208,6 +201,8 @@ _CSS = f"""
   .stApp .aw-section .aw-num {{ display: inline-grid; place-items: center; width: 24px; height: 24px;
       border-radius: 7px; background: {ACCENT_CLAIR}; color: {ACCENT}; font-size: 0.76rem; font-weight: 600; }}
   .stApp .aw-section .aw-num.aw-tuile {{ display: none; }}
+  .stApp .aw-section::before {{ content: ""; flex: none; width: 4px; height: 20px; border-radius: 2px;
+      background: {theme.BLE}; }}
   .stApp .aw-section h3 {{ font-size: 1.08rem; font-weight: 600; margin: 0; padding: 0; }}
   .stApp .aw-explication {{ margin: 2px 0 12px 0; font-size: 0.86rem; color: {TEXTE_2}; max-width: 56rem; }}
 

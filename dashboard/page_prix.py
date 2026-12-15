@@ -49,7 +49,7 @@ def page_circuit(circuit):
     categorie = donnees.choix_categorie(f"cat_{circuit}", disponibles)
     if absentes and circuit == "Supermarché":
         st.caption("Pas de relevé en supermarché pour " + ", ".join(a.lower() for a in absentes)
-                   + " dans les données FranceAgriMer. Vous les trouvez dans les prix de gros.")
+                   + " dans nos données. Vous les trouvez dans les prix de gros.")
 
     c1, c2, c3 = st.columns([1.5, 1, 1.5])
     with c1:

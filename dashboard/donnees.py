@@ -34,6 +34,35 @@ def semaines():
     con.close()
     df["semaine"] = pd.to_datetime(df["semaine"])
     df["bio"] = df["bio"].astype(bool)
+    df.loc[df["produit"] == "oeuf", "categorie"] = "Lait, fromage et œufs"
+    return df
+
+
+@st.cache_data(show_spinner=False)
+def prix_habituels():
+    df = semaines()
+    df = df[(df["circuit"] == "Gros") & (df["unite"] == "€ TTC / kg")]
+    return df.groupby(["produit", "bio"], as_index=False)["prix"].median().rename(columns={"prix": "habituel"})
+
+
+def enlever_erreurs_unite(df):
+    df = df.merge(prix_habituels(), on=["produit", "bio"], how="left")
+    rapport = df["prix"] / df["habituel"]
+    erreur = (df["circuit"] == "Gros") & (df["unite"] == "€ TTC / kg") & ((rapport > 4) | (rapport < 0.25))
+    return df[~erreur].drop(columns="habituel")
+
+
+def prix_comparables(df):
+    df = enlever_erreurs_unite(df)
+    cantines = (df["code_marche"] == 3017) & df["produit"].isin(["oeuf", "lait uht"])
+    df = df[~cantines].copy()
+    par_100 = (df["produit"] == "oeuf") & (df["unite"] == "€ HT / 100 pièces")
+    df.loc[par_100, "prix"] = df.loc[par_100, "prix"] * 6 / 100
+    df.loc[par_100, "unite"] = "€ HT / boîte de 6"
+    hors_taxe = df["unite"].str.startswith("€ HT")
+    tva = df["categorie"].map(lambda c: 1.10 if c == "Fleurs" else 1.055).astype(float)
+    df["prix"] = df["prix"].where(~hors_taxe, df["prix"] * tva)
+    df["unite"] = df["unite"].str.replace("€ HT", "€ TTC")
     return df
 
 

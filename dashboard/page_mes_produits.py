@@ -10,6 +10,7 @@ from dashboard.habillage import hero, pastille
 
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
         "septembre", "octobre", "novembre", "décembre"]
+LIEUX = {"Supermarché": "En supermarché", "Gros": "Au marché de gros", "Magasin bio": "En magasin bio"}
 
 
 @st.cache_data(show_spinner=False)
@@ -19,7 +20,7 @@ def catalogue():
 
 
 def suivi(produit):
-    for circuit in ["Supermarché", "Gros"]:
+    for circuit in ["Supermarché", "Gros", "Magasin bio"]:
         df = donnees.filtrer(circuit=circuit, bio="Sans le bio", produits=[produit])
         if df.empty:
             df = donnees.filtrer(circuit=circuit, bio="Avec le bio", produits=[produit])
@@ -73,7 +74,7 @@ def carte_produit(produit, categorie):
         st.markdown(f'<div style="font-weight:600;font-size:1.05rem">{ICONES_CATEGORIES.get(categorie, "")} '
                     f'{produit.capitalize()}</div>'
                     f'<div style="color:#5B675E;font-size:.8rem;margin:2px 0 10px 0">'
-                    f'{"En supermarché" if circuit == "Supermarché" else "Au marché de gros"} · '
+                    f'{LIEUX[circuit]} · '
                     f'semaine du {dernier["semaine"]:%d/%m/%Y}</div>'
                     f'<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">'
                     f'<span style="font-weight:700;font-size:1.7rem">{donnees.prix_fr(dernier["prix"])} €</span>'
@@ -124,7 +125,7 @@ def dernier_prix(produit, circuit):
         df = donnees.filtrer(circuit=circuit, bio="Avec le bio", produits=[produit])
     if circuit == "Gros" and (df["ville"] == "Rungis").any():
         df = df[df["ville"] == "Rungis"]
-    hebdo = donnees.par_semaine(df)
+    hebdo = donnees.par_semaine(donnees.prix_comparables(df))
     if hebdo.empty:
         return None
     return hebdo.sort_values("semaine").iloc[-1]

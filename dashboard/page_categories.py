@@ -83,7 +83,7 @@ def afficher():
     annee_base = c3.selectbox("Année de référence", list(range(2016, 2026)), index=3, key="base_categories")
 
     if circuit == "Supermarché":
-        st.caption("En supermarché, FranceAgriMer ne relève que les fruits et légumes et la viande.")
+        st.caption("En supermarché, nos données couvrent les fruits et légumes, la viande, le lait et les œufs.")
 
     df = indices(circuit, bio, annee_base)
     if df is None:
