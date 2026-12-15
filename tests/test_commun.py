@@ -3,17 +3,14 @@ Tests du kit commun, sans connexion internet : on utilise deux vraies pages
 du RNM enregistrées dans le dossier tests/.
 
 Lancer depuis le dossier du projet :
-    python tests/test_commun.py
+    python -m tests.test_commun
 """
 
 import os
 import sqlite3
-import sys
 import tempfile
 
 import pandas as pd
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from common.base import charger_prix, connecter, construire_base, lire_prix
 from common.nettoyage import decouper_libelle, nettoyer
