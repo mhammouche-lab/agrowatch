@@ -16,3 +16,5 @@ venv/
 # Divers
 .DS_Store
 .env
+
+.panier-etats/
