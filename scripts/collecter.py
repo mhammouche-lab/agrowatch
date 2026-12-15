@@ -26,7 +26,7 @@ import requests
 
 from common.nettoyage import nettoyer
 from common.scraper_rnm import COLONNES, PAUSE_SECONDES, URL_PRIX, recuperer_semaine, session
-from scripts.export_json import MARCHES_BIO
+from scripts.export_json import CLE, MARCHES_BIO  # CLE : une ligne de prix unique
 
 DEBUT = date(2015, 1, 1)
 
@@ -48,7 +48,6 @@ FICHIERS = {
                                   3002, 201, 513, 26],          # personne 4
 }
 MARCHES_MENSUELS = {155, 3017}
-CLE = ["date_debut", "code_marche", "libelle_brut"]  # une ligne de prix unique
 
 
 def lister_dates(code_marche):

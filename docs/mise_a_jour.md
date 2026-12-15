@@ -6,7 +6,7 @@ depuis la dernière collecte, puis reconstruit la base `data/agrowatch.db`.
 ## Avant la première mise à jour
 
 1. Chacun a lancé sa **collecte complète** une fois (le script ne fait jamais l'historique, il le complète) :
-   - `python scripts/collecte_gms_fruits.py` → `data/clean/gms_fruits.csv` (personne 1)
+   - `python -m scripts.collecter gms_fruits` → `data/clean/gms_fruits.csv` (personne 1)
    - `python scripts/collecte_gms_legumes.py` → `data/clean/gms_legumes.csv` (personne 2)
    - `python scraping/bio_magasins.py` → `data/clean/bio_magasins.csv` (personne 3)
    - la collecte Rungis → `data/clean/rungis.csv` (personne 4)

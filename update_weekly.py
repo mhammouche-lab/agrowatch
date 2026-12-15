@@ -18,7 +18,7 @@ Le lancer tout seul chaque semaine : voir docs/mise_a_jour.md.
 Journal de chaque lancement : data/update_weekly.log (jamais envoyé sur GitHub).
 
 Ce script ne fait jamais la collecte complète : un fichier absent est ignoré. Chacun lance
-d'abord sa propre collecte (scripts/collecte_gms_fruits.py, scripts/collecte_gms_legumes.py...).
+d'abord sa propre collecte (python -m scripts.collecter <nom>, scripts/collecte_gms_legumes.py...).
 """
 
 import argparse
