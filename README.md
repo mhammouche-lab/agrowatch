@@ -182,8 +182,8 @@ $env:AGROWATCH_CONTACT = "votre.adresse@ecole.fr"     # Windows (PowerShell)
 - Tient à jour ce README et la liste des sources
 
 **Ce qu'elle livre :**
-- `data/clean/bio_magasins.csv`, produit par `scraping/bio_magasins.py`
-- `analyses/3_bio.ipynb` + `figures/bio_vs_conventionnel.png`, `figures/magasin_bio_vs_gms.png`
+- `data/clean/bio_magasins.csv` (3026, 3027, 3028, 3029) et `data/clean/gms_lait_oeufs.csv` (2504), produits par `python -m scraping.bio_magasins` (qui appelle `scripts/collecter.py`)
+- `analyses/3_bio.ipynb` + `figures/bio_vs_conventionnel.png`, `figures/magasin_bio_vs_gms.png`, `figures/surcout_bio_evolution.png`
 - `dashboard/filtres.py`
 - `README.md` et `docs/sources.md`
 
@@ -289,7 +289,7 @@ Tous les livrables du tableau sont attendus en fin de semaine. Les responsabilit
 - Les prix de gros (Rungis) sont **HT**, ceux du détail sont **TTC**. On compare toujours `prix_ttc_kg`.
 - Les prix « à la pièce », « la botte » ou « la barquette » n'ont pas de `prix_ttc_kg` : on ne les compare pas aux prix au kg.
 - L'écart entre prix de gros et prix en rayon n'est pas la marge du magasin (transport, pertes, salaires).
-- Dans les magasins spécialisés bio (marchés 3026 et 3027), tous les produits sont bio, même si le libellé ne dit pas « biologique ». `scraping/bio_magasins.py` met `bio = True` pour ces lignes.
+- Dans les magasins spécialisés bio (marchés 3026, 3027, 3028 et 3029), tous les produits sont bio, même si le libellé ne dit pas « biologique ». `scripts/collecter.py` met `bio = True` pour ces lignes.
 - Les séries magasins bio commencent en mars 2022 : toutes les comparaisons bio partent de là.
 
 La liste complète des sources et leurs conditions de réutilisation est dans `docs/sources.md`.
