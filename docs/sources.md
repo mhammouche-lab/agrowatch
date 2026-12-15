@@ -1,6 +1,6 @@
 # Sources des données
 
-Les 40 marchés collectés et le fichier de chacun sont listés dans `scripts/collecter.py` (dictionnaire `FICHIERS`) et dans `docs/personnes/README.md`. Ce tableau détaille les sources de l'analyse bio et du premier périmètre.
+Les 40 marchés collectés et le fichier de chacun sont listés dans `scripts/collecter.py` (dictionnaire `FICHIERS`). Ce tableau détaille les sources de l'analyse bio et du premier périmètre.
 
 Tenu à jour par la personne 3. Chaque fois qu'une source est ajoutée, scrapée à nouveau ou abandonnée, on met à jour ce tableau.
 

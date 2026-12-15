@@ -1,7 +1,7 @@
 """
 Page « Prix des fruits » du dashboard (personne 1).
 
-Lancer la page seule (depuis le dossier du projet, après  python common/base.py) :
+Lancer la page seule (depuis le dossier du projet, après  python -m common.base) :
     python -m streamlit run dashboard/page_prix_fruits.py
 
 Dans l'application complète (dashboard/app.py, personne 5) :
@@ -20,6 +20,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from common.base import CHEMIN_BASE, lire_prix
+from dashboard.filtres import afficher_filtres
 from dashboard.theme import (ECHELLE_PRIX, ENCRE_CLAIRE, appliquer_theme, cotes, couleurs_pour,
                              en_tete, mise_en_forme, section, source)
 
@@ -128,15 +129,9 @@ def charger():
 
 
 def _filtres_communs(df):
-    """Filtres bio / origine de la personne 3 (dashboard/filtres.py), s'ils sont déjà dans main.
-
-    Sans ces filtres, on garde seulement le conventionnel (hors bio), comme le notebook
-    1_saisonnalite_fruits : mélanger bio et conventionnel fausserait les prix et les mois.
+    """Filtres bio / origine de la personne 3 (dashboard/filtres.py), « Conventionnel » par défaut :
+    mélanger bio et conventionnel fausserait les prix et les mois.
     Renvoie (df filtré, texte qui décrit ce qui est affiché)."""
-    try:
-        from dashboard.filtres import afficher_filtres
-    except ImportError:
-        return df[~df["bio"]], "conventionnel, hors bio"
     df = afficher_filtres(df, cle="fruits")
     if df.empty:
         return df, "aucun prix"
@@ -223,12 +218,12 @@ def afficher():
             "et le bon moment pour les acheter.")
 
     if not os.path.exists(CHEMIN_BASE):
-        st.error("La base n'existe pas encore. Dans le terminal, lancez : `python common/base.py`")
+        st.error("La base n'existe pas encore. Dans le terminal, lancez : `python -m common.base`")
         return
     df, semaines_par_annee = charger()
     if df.empty:
         st.warning("Aucun prix de fruits dans la base : ajoutez `data/clean/gms_fruits.csv` "
-                   "puis relancez `python common/base.py`.")
+                   "puis relancez `python -m common.base`.")
         return
     date_donnees = pd.to_datetime(df["date_recuperation"]).max().strftime("%d/%m/%Y")
 
