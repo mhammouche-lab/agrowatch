@@ -15,7 +15,7 @@ a_faire = ["test_3_marches"]
 url = "https://rnm.franceagrimer.fr/prix"
 
 headers = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AgroWatch projet etudiant Eugenia School",
+    "User-Agent": "AgroWatch - projet etudiant Eugenia School",
     "Content-Type": "application/x-www-form-urlencoded",
 }
 
