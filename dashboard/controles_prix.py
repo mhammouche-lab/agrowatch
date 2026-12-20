@@ -1,7 +1,7 @@
 """Controls shared by the retail pages."""
 import streamlit as st
 
-from dashboard.panier_etat import ajouter_article
+from dashboard.page_panier import ajouter_article
 
 MAX_COURBES = 4
 
