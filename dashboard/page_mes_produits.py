@@ -205,6 +205,9 @@ def afficher():
          "Les produits que vous achetez souvent, réunis au même endroit : leur prix, leur évolution, "
          "le bon moment pour les acheter et ce que coûte votre panier.",
          pastilles=[("Enregistré sur cet ordinateur", "vert")])
+    if page_comparaison := st.session_state.get("pages_agrowatch", {}).get("comparer-references"):
+        st.page_link(page_comparaison, label="Comparer des références", icon=":material/compare_arrows:")
+
 
     st.multiselect("Les produits que je suis", sorted(produits), key="mes_produits", on_change=enregistrer,
                    format_func=lambda p: f"{ICONES_CATEGORIES.get(produits[p], '')} {p.capitalize()}",

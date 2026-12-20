@@ -20,7 +20,7 @@ from dashboard.theme import appliquer_theme, section, source  # noqa: E402
 
 installer_graphiques()
 
-from dashboard import (page_calendrier, page_categories, page_comparer, page_mes_produits,  # noqa: E402
+from dashboard import (page_calendrier, page_categories, page_comparer, page_panier, page_mes_produits,  # noqa: E402
                        page_prix, page_rappels, page_simulateur, page_villes)
 
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
@@ -154,6 +154,8 @@ PAGES = [
     ("Comparer", "Les catégories", page_categories.afficher, "categories", ":material/category:"),
     ("Comparer", "Les villes", page_villes.afficher, "villes", ":material/map:"),
     ("Pour moi", "Mes produits et panier", page_mes_produits.afficher, "mes-produits", ":material/shopping_basket:"),
+    ("Pour moi", "Comparer des références", page_panier.afficher,
+     "comparer-references", ":material/compare_arrows:"),
     ("Pour moi", "Le calendrier d'achat", page_calendrier.afficher, "calendrier", ":material/calendar_month:"),
     ("Pour moi", "Les rappels", page_rappels.afficher, "rappels", ":material/campaign:"),
     ("Outils", "Simulateur de prix", page_simulateur.afficher, "simulateur", ":material/tune:"),
