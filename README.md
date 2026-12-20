@@ -121,6 +121,8 @@ Le fichier complet (`agrowatch.json`, 1 377 973 prix) se crée avec `python -m s
 - **Les prix ne sont pas tous comparables :** les grossistes sont en HT et les magasins en TTC, les œufs de gros sont vendus par 100 et les fleurs par 10 tiges. Seul le prix TTC au kilo (`price_per_kg`) permet de comparer, et il n'existe que pour les prix au kilo.
 - **Ce sont des prix moyens nationaux** relevés par le RNM, pas les prix d'un magasin précis.
 - **L'écart gros → rayon n'est pas la marge du magasin** (transport, pertes, salaires).
+- **Le bio se compare à variété égale :** sinon on compare des tomates cerises bio à des tomates rondes conventionnelles (surcoût de +125 % au lieu de +76 %).
+- **Le site a changé certains libellés :** il a retiré « (le kg) » des libellés du marché 3027. Pour ajouter de nouvelles données bio aux anciennes, il faut enlever « (le kg) » des anciens libellés, sinon on crée des doublons.
 - **2020 est incomplète** (pas de relevés de mars à septembre, Covid) et les magasins bio ne sont suivis que depuis mars 2022.
 - **La vente directe n'est pas étudiée :** nous n'avons pas eu l'accord de l'INRAE pour utiliser les données Pricco.
 
