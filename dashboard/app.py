@@ -201,7 +201,8 @@ def afficher_retour():
         .st-key-navigation_retour button {
             padding: 0; min-height: 1.5rem; border: 0; background: transparent;
         }
-        .st-key-navigation_retour button p { font-weight: 400; }
+        .st-key-navigation_retour button { translate: 8px -4px; }
+        .st-key-navigation_retour button p { color: #1f5a2e; font-weight: 400; }
         </style>
         """)
         if st.button("← Retour", type="tertiary",
