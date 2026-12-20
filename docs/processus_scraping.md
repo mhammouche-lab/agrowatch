@@ -6,7 +6,7 @@
 ## Vue d'ensemble
 
 ```
-liste des dates  →  requête POST (marché + date)  →  page HTML (gardée dans le cache)
+liste des dates  →  requête POST (marché + date)  →  page HTML
       →  BeautifulSoup (lecture du tableau)  →  CSV brut  →  nettoyage  →  CSV propre  →  base SQLite
 ```
 
@@ -46,14 +46,13 @@ Il renvoie **la dernière page publiée avant cette date**, sans prévenir. Le p
 marchés mensuels). Sinon, la page est écartée, ce qui évite de compter deux fois les mêmes prix.
 
 **Respect du site :**
-- une pause de **3 secondes** entre deux requêtes ;
+- une pause entre deux requêtes : **3 secondes** pour les premières collectes, **1 seconde** maintenant ;
 - un *User-Agent* qui dit qui nous sommes (« AgroWatch - projet étudiant ») ;
 - arrêt immédiat si le site refuse (erreurs 403 ou 429) ;
-- aucune page n'est demandée deux fois : chaque page reçue est enregistrée dans `data/cache_html/`.
-  Si le programme s'arrête, on le relance et il reprend là où il en était.
+- les pages déjà lues ne sont pas redemandées : si le programme s'arrête, on le relance et il reprend là où il en était.
 
 Exemple : les 12 marchés de viande et de poisson de Rungis demandent environ 7 400 pages,
-soit **environ 6 h 30** de collecte avec la pause de 3 secondes.
+soit **environ 6 h 30** de collecte avec la pause de 3 secondes utilisée à ce moment-là.
 
 ## 3. La lecture de la page avec BeautifulSoup
 
