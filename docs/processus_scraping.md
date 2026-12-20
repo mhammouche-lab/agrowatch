@@ -21,6 +21,10 @@ On veut **une page par semaine, de janvier 2015 à aujourd'hui**, soit environ 6
 - Pour chaque marché, le script commun (`python -m scripts.collecter <nom>`) demande d'abord au site
   la liste de toutes les dates qu'il a publiées (le lien « toutes les dates du marché »).
 - Il en garde **une par semaine** : celle qui est la plus proche du mercredi, depuis janvier 2015.
+- Les données de Rungis viande et poisson (personne 2) ont été collectées avant ce script commun, avec
+  **un lundi par semaine** : le site renvoie alors le dernier jour publié avant ce lundi (souvent le jeudi,
+  le vendredi ou le samedi). C'est aussi une page par semaine, mais pas toujours le même jour que le script commun.
+  Pour ne pas mélanger les deux méthodes, ces fichiers ne doivent pas être recollectés en partie avec le script commun.
 - Deux marchés sont publiés **une fois par mois** (155 et 3017) : on garde alors une page par mois.
 - Un marché de viande (153, produits tripiers) n'est publié **que tous les 15 jours** : certaines semaines n'ont donc pas de page.
 
