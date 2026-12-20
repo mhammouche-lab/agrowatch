@@ -18,7 +18,7 @@ Le lancer tout seul chaque semaine : voir docs/mise_a_jour.md.
 Journal de chaque lancement : data/update_weekly.log (jamais envoyé sur GitHub).
 
 Ce script ne fait jamais la collecte complète : un fichier absent est ignoré. Chacun lance
-d'abord sa propre collecte (scripts/collecte_gms_fruits.py, scripts/collecte_gms_legumes.py...).
+d'abord la collecte complète de son fichier : python -m scripts.collecter <nom>.
 """
 
 import argparse
@@ -70,7 +70,7 @@ log = logging.getLogger("update_weekly")
 
 
 # ---------------------------------------------------------------------------
-# Petites fonctions (sans réseau, testées dans tests/test_update_weekly.py)
+# Petites fonctions (sans réseau, testées dans tests/test_legumes.py)
 # ---------------------------------------------------------------------------
 
 def dates_a_demander(derniere_date, aujourd_hui, pas=PAS_EN_JOURS):

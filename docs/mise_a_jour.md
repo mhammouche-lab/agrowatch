@@ -6,14 +6,8 @@ depuis la dernière collecte, puis reconstruit la base `data/agrowatch.db`.
 ## Avant la première mise à jour
 
 1. Chacun a lancé sa **collecte complète** une fois (le script ne fait jamais l'historique, il le complète) :
-   - `python scripts/collecte_gms_fruits.py` → `data/clean/gms_fruits.csv` (personne 1)
-   - `python scripts/collecte_gms_legumes.py` → `data/clean/gms_legumes.csv` (personne 2)
-   - `python scraping/bio_magasins.py` → `data/clean/bio_magasins.csv` (personne 3)
-   - la collecte Rungis → `data/clean/rungis.csv` (personne 4)
-   - depuis les nouvelles consignes (08/12/2026), les autres fichiers de `SOURCES` dans `update_weekly.py` :
-     viande, poisson, lait-œufs en grande surface, bio, grossistes des autres villes, Rungis viande
-     et poisson (`python scripts/collecte_grossistes_rungis.py`, personne 2), œufs, produits laitiers et fleurs.
-     Si votre fichier a un autre nom, corrigez-le dans `SOURCES`.
+   `python -m scripts.collecter <nom>`, par exemple `python -m scripts.collecter gms_legumes`,
+   pour chaque fichier de `SOURCES` dans `update_weekly.py` (même nom, sans `.csv`).
 2. Les fichiers sont réunis sur **un seul ordinateur**, celui qui fera tourner la mise à jour.
    Un fichier absent est simplement ignoré.
 
