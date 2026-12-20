@@ -20,8 +20,9 @@ from dashboard.theme import appliquer_theme, section, source  # noqa: E402
 
 installer_graphiques()
 
-from dashboard import (page_calendrier, page_categories, page_comparer, page_mes_produits,  # noqa: E402
-                       page_prix, page_rappels, page_simulateur, page_villes)
+from dashboard import (page_calendrier, page_categories, page_comparer, page_panier, page_mes_produits,  # noqa: E402
+                       page_prix, page_prix_fruits, page_prix_legumes, page_rappels, page_simulateur,
+                       page_villes)
 
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
         "septembre", "octobre", "novembre", "décembre"]
@@ -151,9 +152,13 @@ PAGES = [
     ("Les prix", "Prix de gros", page_prix.gros, "gros", ":material/warehouse:"),
     ("Les prix", "Prix en supermarché", page_prix.supermarche, "supermarche", ":material/storefront:"),
     ("Les prix", "Gros ou supermarché ?", page_comparer.afficher, "comparer", ":material/compare_arrows:"),
+    ("Les prix", "Prix des fruits", page_prix_fruits.afficher, "fruits", ":material/nutrition:"),
+    ("Les prix", "Prix des légumes", page_prix_legumes.afficher, "legumes", ":material/eco:"),
     ("Comparer", "Les catégories", page_categories.afficher, "categories", ":material/category:"),
     ("Comparer", "Les villes", page_villes.afficher, "villes", ":material/map:"),
     ("Pour moi", "Mes produits et panier", page_mes_produits.afficher, "mes-produits", ":material/shopping_basket:"),
+    ("Pour moi", "Comparer des références", page_panier.afficher,
+     "comparer-references", ":material/compare_arrows:"),
     ("Pour moi", "Le calendrier d'achat", page_calendrier.afficher, "calendrier", ":material/calendar_month:"),
     ("Pour moi", "Les rappels", page_rappels.afficher, "rappels", ":material/campaign:"),
     ("Outils", "Simulateur de prix", page_simulateur.afficher, "simulateur", ":material/tune:"),
@@ -187,4 +192,28 @@ milieu.text_input("Rechercher", key="recherche_globale", on_change=lancer_recher
 if st.session_state.pop("aller_aux_rappels", False):
     st.switch_page(PAGES_PAR_ADRESSE["rappels"])
 
+
+def afficher_retour():
+    adresse = navigation.url_path or "accueil"
+    historique = st.session_state.setdefault("historique_pages", [])
+    if not historique or historique[-1] != adresse:
+        historique.append(adresse)
+    if adresse == "accueil":
+        return
+    with st.container(key="navigation_retour"):
+        st.html("""
+        <style>
+        .st-key-navigation_retour button {
+            padding: 0; min-height: 1.5rem; border: 0; background: transparent;
+        }
+        .st-key-navigation_retour button { translate: 18px -7px; }
+        .st-key-navigation_retour button p { color: #34763e; font-weight: 400; }
+        </style>
+        """)
+        if st.button("← Retour", type="tertiary"):
+            historique.pop()
+            st.switch_page(PAGES_PAR_ADRESSE[historique[-1] if historique else "accueil"])
+
+
+afficher_retour()
 navigation.run()
