@@ -184,7 +184,7 @@ def nom_carte(nom):
 
 
 def cartes_marche(colonne, historiques):
-    """Cartes radio natives repliables, sans défilement interne."""
+    """Cartes illustrées dans un cadre défilant indépendant."""
     production = colonne.radio("Type de production", ["Tous", "Conventionnel", "Bio"],
                                horizontal=True, key="panier_production")
     visibles = [nom for nom, df in historiques.items()
@@ -211,13 +211,16 @@ def cartes_marche(colonne, historiques):
         )
     st.html("""
     <style>
+    .st-key-panier_cartes_scroll {
+        overscroll-behavior-y:contain; scrollbar-gutter:stable; container-type:inline-size;
+    }
     .st-key-panier_marche [role="radiogroup"] {
-        display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%;
+        display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%;
         gap:.5rem;
     }
     .st-key-panier_marche [role="radiogroup"] label {
         display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; min-width:0; gap:.3rem;
-        margin:0; padding:.4rem; overflow-wrap:normal; hyphens:manual; border:1px solid #1f5a2e45; border-radius:14px;
+        margin:0; padding:.4rem; min-height:44px; border:1px solid #1f5a2e45; border-radius:14px;
         background:#1f5a2e09; cursor:pointer; box-sizing:border-box;
     }
     .st-key-panier_marche [role="radiogroup"] label::before {
@@ -229,8 +232,12 @@ def cartes_marche(colonne, historiques):
     .st-key-panier_marche [role="radiogroup"] label:has(input:checked) {
         background:#3e9b3a26; border-color:#1f5a2e; box-shadow:inset 0 0 0 1px #1f5a2e;
     }
-    @media (max-width: 520px) {
+    .st-key-panier_marche label p {white-space:normal; overflow-wrap:anywhere; hyphens:none;}
+    @container (max-width: 480px) {
         .st-key-panier_marche [role="radiogroup"] {grid-template-columns:repeat(2,minmax(0,1fr));}
+    }
+    @container (max-width: 250px) {
+        .st-key-panier_marche [role="radiogroup"] {grid-template-columns:minmax(0,1fr);}
     }
     """ + "".join(images) + "</style>")
     nom = escape(nom_carte(actif))
@@ -240,7 +247,8 @@ def cartes_marche(colonne, historiques):
       <style>.aw-marche-actif{{display:flex;align-items:center;gap:.8rem;padding:.45rem .7rem;
       border:1px solid #19703f;border-radius:12px;background:#eff6e8;color:#184629;overflow-wrap:normal;}}
       .aw-marche-actif svg{{width:57px;height:44px;flex-shrink:0;}}</style>""")
-    cadre = colonne.expander("Choisir un marché", expanded=False)
+    colonne.caption("Marchés · Faites défiler les cartes")
+    cadre = colonne.container(height=264, border=True, key="panier_cartes_scroll")
     marche = cadre.radio("Marché", visibles, horizontal=True, key="panier_marche",
                          label_visibility="collapsed", format_func=nom_carte, on_change=retenir_marche)
     return marche, production
@@ -790,7 +798,8 @@ def afficher_recherche(gauche, recherche, jours, marche, bornes, panier):
     }
     </style>
     """)
-    with gauche.container(key="panier_resultats"):
+    with gauche.container(key="panier_resultats", height=245 if mot and not bornes else "content",
+                          border=bool(mot and not bornes)):
         elargir = st.checkbox("Élargir la recherche aux autres marchés", value=False,
                               key="panier_recherche_large")
         autres = [marche, *(m for m in recherche if m != marche)] if elargir else [marche]
