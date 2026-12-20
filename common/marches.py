@@ -17,6 +17,7 @@ COULEURS_CATEGORIES = {
 }
 
 MARCHES = {
+    2500: ("Produits de la mer", "France"),
     2501: ("Viande", "France"),
     2502: ("Fruits et légumes", "France"),
     2503: ("Fruits et légumes", "France"),
