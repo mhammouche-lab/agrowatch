@@ -45,7 +45,9 @@ Rappels de produits : API publique RappelConso.
 | Le dashboard | [dashboard/app.py](dashboard/app.py) : `python -m common.base`, puis `streamlit run dashboard/app.py` |
 | Les tests | [tests/](tests) |
 | Qui a fait quoi | [Plus bas sur cette page](#qui-fait-quoi) |
-| Les limites rencontrées | [Pièges connus du site](#pièges-connus-du-site-rnm) |
+| La présentation du site | [docs/presentation_site.md](docs/presentation_site.md) |
+| Les limites rencontrées | [docs/limites.md](docs/limites.md) et [pièges connus du site](#pièges-connus-du-site-rnm) |
+| Le plan du rendu PDF | [docs/plan_pdf.md](docs/plan_pdf.md) |
 
 Le travail en cours reste sur la branche de chaque personne, puis rejoint `main` quand il est prêt.
 
@@ -177,7 +179,7 @@ $env:AGROWATCH_CONTACT = "votre.adresse@ecole.fr"     # Windows (PowerShell)
 - Tient à jour ce README et la liste des sources
 
 **Ce qu'elle livre :**
-- `data/clean/bio_magasins.csv` (3026, 3027, 3028, 3029) et `data/clean/gms_lait_oeufs.csv` (2504), produits par `python -m scraping.bio_magasins` (qui appelle `scripts/collecter.py`)
+- `data/clean/bio_magasins.csv` (3026, 3027, 3028, 3029 : 20 251 prix, 240 semaines par marché, mars 2022 à novembre 2026) et `data/clean/gms_lait_oeufs.csv` (2504 : 2 994 prix, 2015 à novembre 2026), avec `python -m scripts.collecter bio_magasins` et `python -m scripts.collecter gms_lait_oeufs`
 - `analyses/3_bio.ipynb` + `figures/bio_vs_conventionnel.png`, `figures/magasin_bio_vs_gms.png`, `figures/surcout_bio_evolution.png`
 - `dashboard/filtres.py`
 - `README.md` et `docs/sources.md`
@@ -286,5 +288,7 @@ Tous les livrables du tableau sont attendus en fin de semaine. Les responsabilit
 - L'écart entre prix de gros et prix en rayon n'est pas la marge du magasin (transport, pertes, salaires).
 - Dans les magasins spécialisés bio (marchés 3026, 3027, 3028 et 3029), tous les produits sont bio, même si le libellé ne dit pas « biologique ». `scripts/collecter.py` met `bio = True` pour ces lignes.
 - Les séries magasins bio commencent en mars 2022 : toutes les comparaisons bio partent de là.
+- Pour comparer bio et conventionnel, il faut la même variété : sinon on compare des tomates cerises bio à des tomates rondes conventionnelles (+125 % au lieu de +76 %). Le notebook 3 et `api/equipe.py` comparent à même type de variété.
+- Le site a retiré « (le kg) » des libellés du marché 3027 : si on ajoute de nouvelles données bio aux anciennes, enlever « (le kg) » des anciens libellés pour éviter les doublons.
 
 La liste complète des sources et leurs conditions de réutilisation est dans `docs/sources.md`.
