@@ -831,55 +831,7 @@ def afficher_recherche(gauche, recherche, jours, marche, bornes, panier):
             st.caption("Saisissez un aliment pour commencer.")
 
 
-RETOUR_COMPARATEUR = st.components.v2.component(
-    "agrowatch_retour_comparateur",
-    html='<button type="button">← Retour</button>',
-    css="""
-    button {
-        border:0; border-radius:999px; padding:2px 7px; cursor:pointer;
-        background:#1f5a2e; color:white; font:650 .86rem/1.5 system-ui;
-    }
-    button:hover {background:#164724;}
-    button:focus-visible {outline:2px solid #1f5a2e; outline-offset:2px;}
-    """,
-    js="""
-    export default function({parentElement, setTriggerValue}) {
-        const bouton = parentElement.querySelector("button");
-        bouton.onclick = () => {
-            const nav = window.navigation;
-            const precedente = nav?.entries().find(e => e.index === nav.currentEntry.index - 1);
-            const url = precedente?.url ? new URL(precedente.url) : null;
-            const chemin = url?.origin === location.origin ? url.pathname : "/";
-            setTriggerValue("retour", chemin);
-        };
-        return () => { bouton.onclick = null; };
-    }
-    """,
-)
-
-
-def afficher_retour():
-    pages = st.session_state.get("pages_agrowatch", {})
-    if not pages:
-        return
-    st.html("""
-    <style>
-    .st-key-comparateur_retour_fixe {
-        position:fixed; top:calc(4.5rem + 3px); z-index:1001; width:max-content;
-    }
-    </style>
-    <div aria-hidden="true" style="height:24px"></div>
-    """)
-    with st.container(key="comparateur_retour_fixe"):
-        action = RETOUR_COMPARATEUR(key="comparateur_retour_action", on_retour_change=lambda: None)
-    if getattr(action, "retour", None):
-        adresse = action.retour.rstrip("/").rsplit("/", 1)[-1]
-        cible = pages.get(adresse) if adresse != "comparer-references" else None
-        st.switch_page(cible or pages["accueil"])
-
-
 def afficher():
-    afficher_retour()
     hero("Comparer des références", "Cotations RNM détaillées et comparables en € TTC/kg. "
          "Les favoris restent dans Mes produits.")
     chemin = Path(CHEMIN_BASE)

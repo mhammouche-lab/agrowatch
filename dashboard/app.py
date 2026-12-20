@@ -189,4 +189,26 @@ milieu.text_input("Rechercher", key="recherche_globale", on_change=lancer_recher
 if st.session_state.pop("aller_aux_rappels", False):
     st.switch_page(PAGES_PAR_ADRESSE["rappels"])
 
+
+def afficher_retour():
+    adresse = navigation.url_path or "accueil"
+    historique = st.session_state.setdefault("historique_pages", [])
+    if not historique or historique[-1] != adresse:
+        historique.append(adresse)
+    with st.container(key="navigation_retour"):
+        st.html("""
+        <style>
+        .st-key-navigation_retour button {
+            padding: 0; min-height: 1.5rem; border: 0; background: transparent;
+        }
+        .st-key-navigation_retour button p { font-weight: 400; }
+        </style>
+        """)
+        if st.button("← Retour", type="tertiary",
+                     disabled=adresse == "accueil" and len(historique) == 1):
+            historique.pop()
+            st.switch_page(PAGES_PAR_ADRESSE[historique[-1] if historique else "accueil"])
+
+
+afficher_retour()
 navigation.run()
