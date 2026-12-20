@@ -221,7 +221,7 @@ Par défaut le filtre bio est sur « Conventionnel », pour ne pas mélanger bio
 
 **Ce qu'elle livre :**
 - `data/clean/rappels.csv` (+ `data/clean/pricco.csv` si autorisé) et `data/clean/gms_poisson.csv`
-- `analyses/5_rappels_vente_directe.ipynb` + `figures/rappels_motifs.png`, `figures/vente_directe_vs_gms.png`
+- `analyses/5_rappels_vente_directe.ipynb` + `figures/rappels_motifs.png`
 - `dashboard/page_rappels.py` et `dashboard/app.py` (qui assemble toutes les pages)
 - Les slides de la présentation
 
