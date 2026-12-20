@@ -265,7 +265,7 @@ Tous les livrables du tableau sont attendus en fin de semaine. Les responsabilit
 
 ## Règles pour travailler ensemble
 
-- **Pour la collecte :** on utilise le scraper commun, sans enlever la pause de 3 secondes. Si le site refuse (403 ou 429), on arrête.
+- **Pour la collecte :** on utilise le script commun (`scripts/collecter.py`), sans enlever la pause de 1 seconde (elle était de 3 secondes pour les premières collectes). Si le site refuse (403 ou 429), on arrête.
 - **Les noms de fichiers** de « Qui fait quoi » sont à respecter : la base et la mise à jour cherchent ces noms dans `data/clean/`. Le CSV brut porte le même nom avec `_brut`, dans `data/raw/`.
 - **On récupère `main` avant de commencer**, et on ouvre une PR dès que son code est prêt.
 - **Chacun ne modifie que ses propres fichiers.** Les fichiers de `common/` ne changent qu'après accord du groupe.

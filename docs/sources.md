@@ -28,8 +28,9 @@ Tenu à jour par la personne 3. Chaque fois qu'une source est ajoutée, scrapée
 
 ## Règles de collecte
 
-- Une pause de 3 secondes entre deux requêtes, un User-Agent qui donne une adresse de contact (variable d'environnement `AGROWATCH_CONTACT`, voir README), arrêt immédiat en cas de refus (403 ou 429). Voir `common/scraper_rnm.py`.
-- Les pages téléchargées sont gardées dans `data/cache_html/` pour ne jamais télécharger deux fois la même page.
+- Une pause entre deux requêtes : 1 seconde dans `scripts/collecter.py` (3 secondes pour les premières collectes), 3 secondes pour la mise à jour hebdomadaire.
+- Un User-Agent qui dit qui nous sommes, et un arrêt immédiat en cas de refus (403 ou 429).
+- Une collecte interrompue reprend là où elle s'était arrêtée, sans redemander les pages déjà lues.
 - Les données ne vont pas dans le code : elles sont partagées dans les releases GitHub du dépôt (ex. `donnees-2026-11-29`), avec la date dans le nom du fichier.
 
 ## Remarques sur les données bio
