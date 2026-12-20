@@ -14,7 +14,6 @@ Exemple dans une page :
 """
 
 import html
-from contextlib import contextmanager
 import os
 
 import plotly.graph_objects as go
@@ -27,7 +26,7 @@ DOSSIER_IMAGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "asset
 
 # --- Palette (style « motifs agricoles à plat ») ---------------------------------
 ENCRE = "#15301F"         # texte (vert-noir)
-ENCRE_CLAIRE = "#445749"  # légendes, axes
+ENCRE_CLAIRE = "#56685B"  # légendes, axes
 PAPIER = "#FBF8EF"        # fond de page (crème très léger)
 CARTE = "#FFFFFF"         # fond des cartes
 FILET = "#E4E6D8"         # traits fins, grilles
@@ -189,28 +188,6 @@ _CSS = f"""
 """
 
 
-@contextmanager
-def chargement_cotations(message="Chargement des cotations…"):
-    """Remplace les noms techniques des caches par un état de chargement accessible."""
-    zone = st.empty()
-    texte = html.escape(message)
-    zone.html(f"""<div class="aw-chargement" role="status" aria-live="polite">
-      <strong>{texte}</strong>
-      <span class="aw-squelette" aria-hidden="true"></span>
-      <span class="aw-squelette aw-squelette-graphique" aria-hidden="true"></span>
-    </div><style>
-      .aw-chargement {{display:grid;gap:.55rem;color:#244132;padding:1rem;
-        border:1px solid #c0cdbb;border-radius:12px;background:#fffdf6;}}
-      .aw-squelette {{display:block;border-radius:7px;background:#e3ecdc;height:1.4rem;max-width:45%;}}
-      .aw-squelette-graphique {{max-width:none;height:4.5rem;background:
-        repeating-linear-gradient(90deg,#e3ecdc 0,#e3ecdc 17%,#f4f7f0 18%,#f4f7f0 20%);}}
-    </style>""")
-    try:
-        yield
-    finally:
-        zone.empty()
-
-
 def appliquer_theme():
     """À appeler une fois en haut de chaque page."""
     st.logo(os.path.join(DOSSIER_IMAGES, "logo.svg"), size="large",
@@ -278,7 +255,7 @@ def cotes(lignes):
         blocs.append(
             f'<div class="aw-cote"><div class="nom"><span class="pastille" '
             f'style="background:{l["couleur"]}"></span>{html.escape(l["nom"])}</div>'
-            f'<div class="prix">{format(l["prix"], ".2f").replace(".", ",")} € <small>/ kg</small></div>{ecart}'
+            f'<div class="prix">{l["prix"]:.2f} € <small>/ kg</small></div>{ecart}'
             f'<div class="detail">{html.escape(l["detail"])}</div></div>')
     st.markdown(f'<div class="aw-cotes">{"".join(blocs)}</div>', unsafe_allow_html=True)
 

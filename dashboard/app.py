@@ -1,23 +1,8 @@
-"""
-Dashboard AgroWatch : assemble toutes les pages (personne 5).
-
-Lancer depuis le dossier du projet :
-    streamlit run dashboard/app.py
-
-Avant, il faut les données :
-    python scripts/api_rappels.py     (rappels -> data/clean/rappels.csv)
-    python common/base.py             (tous les CSV de data/clean/ -> data/agrowatch.db)
-
-Ajouter la page d'un autre membre : il écrit dashboard/page_xxx.py avec une fonction
-afficher(). Elle est déjà prévue dans PAGES ci-dessous : dès que le fichier existe
-dans le dossier dashboard/, la page apparaît toute seule. Sinon, on voit « à venir ».
-"""
-
-import importlib
+import datetime
+import sqlite3
 import os
 import sys
 
-import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -26,217 +11,180 @@ st.set_page_config(page_title="AgroWatch", layout="wide",
                    page_icon=os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icone.svg"))
 
 from api import calculs  # noqa: E402
-from dashboard.theme import appliquer_theme, chargement_cotations, en_tete, section  # noqa: E402
+from common.marches import CATEGORIES, ICONES_CATEGORIES  # noqa: E402
+from dashboard import donnees  # noqa: E402
+from dashboard.composants import cartes_rappels, style_composants  # noqa: E402
+from dashboard.habillage import (appliquer_habillage, barre_haute, carte_etat, hero, icone,  # noqa: E402
+                                 installer_graphiques)
+from dashboard.theme import appliquer_theme, section, source  # noqa: E402
+
+installer_graphiques()
+
+from dashboard import (page_calendrier, page_categories, page_comparer, page_mes_produits,  # noqa: E402
+                       page_prix, page_rappels, page_simulateur, page_villes)
+
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+        "septembre", "octobre", "novembre", "décembre"]
+
+CARTES = [
+    ("Prix de gros", "Les prix au marché de gros, catégorie par catégorie.", "gros", "feuille"),
+    ("Prix en supermarché", "Ce que vous payez en rayon, semaine après semaine.", "supermarche", "graphique"),
+    ("Gros ou supermarché ?", "Combien de fois plus cher entre le gros et le rayon.", "comparer", "couches"),
+    ("Comparer les catégories", "Viande, poisson, fruits… qui a le plus augmenté ?", "categories", "curseurs"),
+    ("Comparer les villes", "Lille, Lyon, Marseille… sur une carte de France.", "villes", "boussole"),
+    ("Mes produits et mon panier", "Suivez vos produits et le prix de votre panier.", "mes-produits", "panier"),
+    ("Le calendrier d'achat", "Les mois où chaque produit est le moins cher.", "calendrier", "calendrier"),
+    ("Les rappels", "Les produits rappelés par l'État et pourquoi.", "rappels", "alerte"),
+]
 
 
-DONNEES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "clean")
-FICHIERS_ACCUEIL = ("rungis.csv", "grossistes_fruits_legumes.csv", "gms_fruits.csv", "gms_legumes.csv")
+@st.cache_data
+def charger_rappels():
+    return calculs.rappels()
 
 
-def date_fr(jour):
-    return pd.Timestamp(jour).strftime("%d/%m/%Y") if jour else "Indisponible"
+def chiffres():
+    df = donnees.semaines()
+    nb_prix = 0
+    if calculs.base_existe():
+        con = sqlite3.connect(calculs.CHEMIN_BASE)
+        nb_prix = con.execute("SELECT COUNT(*) FROM prix").fetchone()[0]
+        con.close()
+    return df, nb_prix
 
 
-@st.cache_data(show_spinner=False, max_entries=3)
-def chiffres_accueil(fichiers):
-    codes = set()
-    colonnes = ["date_debut", "libelle_brut", "origine", "variete", "conditionnement", "bio", "prix_ttc_kg"]
-    prix = pd.DataFrame(columns=colonnes)
-    for chemin, _ in fichiers:
-        if os.path.basename(chemin) == "rungis.csv":
-            prix = pd.read_csv(chemin, usecols=colonnes + ["code_marche"])
-            codes.update(prix["code_marche"].unique())
+def cartes_pages():
+    for depart in range(0, len(CARTES), 4):
+        for i, (col, (titre, texte, adresse, ico)) in enumerate(zip(st.columns(4), CARTES[depart:depart + 4])):
+            with col.container(height=176, key=f"p5carte_{depart + i}"):
+                st.markdown(f'<span style="width:36px;height:36px;border-radius:10px;background:#EAF3E6;'
+                            f'display:grid;place-items:center">{icone(ico)}</span>'
+                            f'<div style="font-weight:600;font-size:1rem;margin:12px 0 4px 0">{titre}</div>'
+                            f'<div style="color:#5B675E;font-size:.86rem;line-height:1.45">{texte}</div>',
+                            unsafe_allow_html=True)
+                donnees.lien(adresse, "Ouvrir →")
+
+
+def cartes_categories(df):
+    evolutions = {l["categorie"]: l["evolution"] for l in page_categories.evolutions("Gros", "Sans le bio")}
+    for col, categorie in zip(st.columns(len(CATEGORIES)), CATEGORIES):
+        produits = df.loc[df["categorie"] == categorie, "produit"].nunique()
+        evol = evolutions.get(categorie)
+        if evol is None:
+            texte_evol = ""
         else:
-            codes.update(pd.read_csv(chemin, usecols=["code_marche"])["code_marche"].unique())
-    jours = sorted(prix["date_debut"].dropna().unique())[-2:]
-    if len(jours) < 2:
-        return len(codes), jours[-1] if jours else None, None, []
-    cle = ["libelle_brut", "origine", "variete", "conditionnement", "bio"]
-    prix = prix.loc[prix["prix_ttc_kg"].gt(0) & prix["libelle_brut"].notna()]
-    def extrait(jour):
-        return prix.loc[prix.date_debut.eq(jour)].drop_duplicates(cle, keep=False)[cle + ["prix_ttc_kg"]]
-    joint = extrait(jours[0]).merge(extrait(jours[1]), on=cle, suffixes=("_avant", "_apres"))
-    joint["ecart"] = joint["prix_ttc_kg_apres"] - joint["prix_ttc_kg_avant"]
-    changements = []
-    for sens, tri in (("Plus forte hausse", joint.loc[joint.ecart.gt(0)].nlargest(1, "ecart")),
-                      ("Plus forte baisse", joint.loc[joint.ecart.lt(0)].nsmallest(1, "ecart"))):
-        if not tri.empty:
-            ligne = tri.iloc[0]
-            changements.append((sens, ligne["libelle_brut"], ligne["prix_ttc_kg_apres"], ligne["ecart"]))
-    return len(codes), jours[-1], jours[0], changements
+            couleur = "#9A3E14" if evol > 0 else "#24621F"
+            chiffre = f"{abs(evol):.1f}".replace(".", ",")
+            texte_evol = (f'<div style="color:{couleur};font-weight:600;font-size:.9rem;margin-top:6px">'
+                          f'{"▲" if evol > 0 else "▼"} {chiffre} % en un an</div>')
+        with col.container(key=f"p5carte_cat_{categorie}"):
+            st.markdown(f'<div style="font-size:1.8rem;line-height:1">{ICONES_CATEGORIES[categorie]}</div>'
+                        f'<div style="font-weight:600;font-size:1rem;margin:10px 0 2px 0">{categorie}</div>'
+                        f'<div style="color:#5B675E;font-size:.82rem">{produits} produits suivis</div>{texte_evol}',
+                        unsafe_allow_html=True)
+            if st.button("Voir les prix", key=f"bouton_{categorie}", type="tertiary"):
+                donnees.aller("gros", categorie)
 
 
-@st.cache_data(show_spinner=False, max_entries=3)
-def nombre_rappels(modification):
-    return len(calculs.rappels()) if calculs.rappels_existent() else None
+def bons_plans():
+    mois = datetime.date.today().month
+    saison = page_calendrier.saison("Fruits et légumes", "Supermarché", "Sans le bio")
+    ce_mois = saison[(saison["mois"] == mois) & (saison["ecart_pct"] <= -3)].sort_values("ecart_pct").head(3)
+    if ce_mois.empty:
+        st.caption("Aucun produit nettement moins cher que d'habitude ce mois-ci.")
+        return
+    hebdo = donnees.par_semaine(donnees.filtrer(circuit="Supermarché", produits=list(ce_mois["produit"])))
+    derniers = hebdo.sort_values("semaine").groupby("produit").tail(1).set_index("produit")
+    couleurs = {p: c for p, c in zip(ce_mois["produit"], ["#3E9B3A", "#6CBF4B", "#9ACD4E", "#1F5A2E"])}
+    donnees.cartes_prix([{"nom": p.capitalize(), "couleur": couleurs[p], "prix": derniers.loc[p, "prix"],
+                          "unite": derniers.loc[p, "unite"], "evolution": e,
+                          "texte_ecart": f"en {MOIS[mois - 1]} en moyenne",
+                          "detail": f"Dernier prix en supermarché, semaine du {derniers.loc[p, 'semaine']:%d/%m}"}
+                         for p, e in zip(ce_mois["produit"], ce_mois["ecart_pct"]) if p in derniers.index])
+    donnees.lien("calendrier", "Voir tout le calendrier d'achat →")
 
 
 def accueil():
     appliquer_theme()
-    en_tete("AgroWatch : de la ferme au rayon",
-            "Comparez les cotations de fruits et légumes. Explorez les prix de saison et les rappels officiels.")
-    with st.container(key="accueil_actions"):
-        a, b = st.columns(2)
-        a.page_link(pages_par_route["panier"], label="Comparer mon panier", icon=":material/shopping_basket:", width="stretch")
-        b.page_link(pages_par_route["fruits"], label="Voir les prix de saison", icon=":material/calendar_month:", width="stretch")
+    style_composants()
+    df, nb_prix = chiffres()
+    nb_rappels = len(charger_rappels()) if calculs.rappels_existent() else 0
+    dernier = donnees.date_fr(df["semaine"].max()) if len(df) else "—"
 
-    fichiers = []
-    for nom in FICHIERS_ACCUEIL:
-        chemin = os.path.join(DONNEES, nom)
-        if os.path.isfile(chemin):
-            fichiers.append((chemin, os.stat(chemin).st_mtime_ns))
-    with chargement_cotations("Chargement des cotations…"):
-        nb, dernier, precedent, changements = chiffres_accueil(tuple(fichiers))
-        rappels = os.path.join(DONNEES, "rappels.csv")
-        n_rappels = nombre_rappels(os.stat(rappels).st_mtime_ns if os.path.isfile(rappels) else 0)
+    hero("AgroWatch : de la ferme au rayon",
+         "Suivez le prix de ce que vous mangez, du marché de gros jusqu'au supermarché, "
+         "pour savoir quoi acheter, où et quand.",
+         pastilles=[(f"Prix à jour : {dernier}", "vert"), ("FranceAgriMer – RNM", "gris"), ("RappelConso", "gris")],
+         stats=[(f"{nb_prix / 1e6:.1f} million".replace(".", ","), "prix relevés", "graphique"),
+                (df["produit"].nunique(), "produits", "panier"),
+                (df.loc[df["ville"] != "France", "ville"].nunique(), "villes", "boussole"),
+                ((df["semaine"].min() + datetime.timedelta(days=7)).year if len(df) else "—", "suivi depuis", "calendrier"),
+                (nb_rappels, "rappels officiels", "alerte")])
 
-    section(None, "À la une")
-    if changements:
-        st.caption(f"Rungis · variation entre les relevés du {date_fr(precedent)} et du {date_fr(dernier)}, pour des références identiques.")
-        for col, (sens, nom, prix, ecart) in zip(st.columns(len(changements)), changements):
-            col.metric(sens, f"{prix:.2f} €/kg".replace(".", ","), f"{ecart:+.2f} €/kg".replace(".", ","))
-            col.caption(nom)
-    else:
-        st.info("Aucune variation vérifiable entre deux relevés récents de Rungis.")
+    if df.empty:
+        st.warning("Les prix ne sont pas encore chargés : lancez `python common/base.py`.")
+        return
 
-    section(None, "Les chiffres clés")
-    for col, (libelle, detail, route) in zip(st.columns(3), (
-        (f"{nb} séries de prix", "Marchés et rayons présents dans les fichiers de cotations.", "panier"),
-        (date_fr(dernier), "Date du dernier relevé disponible à Rungis.", "panier"),
-        (f"{n_rappels} rappels officiels" if n_rappels is not None else "Rappels indisponibles",
-         "Rappels de fruits et légumes dans les données chargées.", "rappels"),
-    )):
-        with col.container(border=True):
-            st.page_link(pages_par_route[route], label=libelle)
-            st.caption(detail)
+    section(None, "Les grandes catégories", "Évolution des prix au marché de gros sur un an (produit médian).")
+    cartes_categories(df)
 
+    section(None, "Ce que vous pouvez faire ici")
+    cartes_pages()
 
-def pied_de_page():
-    st.markdown("""
-<section class="aw-footer" aria-label="Sources et mentions">
-  <strong>AgroWatch · Observatoire des prix des fruits et légumes</strong>
-  <div>Prix : <a href="https://rnm.franceagrimer.fr/rnm/">FranceAgriMer – Réseau des nouvelles des marchés (RNM)</a>.
-       Rappels : <a href="https://rappel.conso.gouv.fr/">RappelConso – DGCCRF</a>.</div>
-  <div><a href="https://rnm.franceagrimer.fr/rnm/enquetes.shtml">Méthodologie des relevés</a> ·
-       <a href="https://rnm.franceagrimer.fr/rnm/infolegal.shtml">Mentions et réutilisation des données RNM</a> ·
-       <a href="https://github.com/mhammouche-lab/agrowatch/issues">Contact équipe AgroWatch</a></div>
-  <div>Prix d’observation, sans commande ni paiement. Projet M1 Data &amp; IA, Eugenia School.</div>
-</section>
-""", unsafe_allow_html=True)
+    gauche, droite = st.columns([1.4, 1])
+    with gauche:
+        section(None, f"Les bons plans de {MOIS[datetime.date.today().month - 1]}",
+                "Fruits et légumes moins chers que d'habitude à cette période.")
+        bons_plans()
+    with droite:
+        section(None, "Les derniers rappels")
+        if nb_rappels:
+            cartes_rappels(charger_rappels().head(2))
+            donnees.lien("rappels", "Tous les rappels →")
+
+    source("Sources : FranceAgriMer – RNM (rnm.franceagrimer.fr), réutilisation autorisée avec mention "
+           "de la source ; RappelConso, DGCCRF (Licence Ouverte 2.0). Projet M1 Data & IA, Eugenia School.")
 
 
-def page_a_venir(titre, qui):
-    def afficher():
-        appliquer_theme()
-        en_tete(titre, "Cette rubrique est indisponible pour le moment.")
-        st.info("Données indisponibles. Retrouvez les relevés chargés dans Mon panier.")
-    return afficher
-
-
-def charger_page(module, titre, qui):
-    """Renvoie la fonction afficher() de dashboard/<module>.py, ou une page « à venir »."""
-    try:
-        return importlib.import_module(f"dashboard.{module}").afficher
-    except ModuleNotFoundError as erreur:
-        if erreur.name != f"dashboard.{module}":
-            raise  # le fichier existe mais il lui manque une bibliothèque : on veut voir l'erreur
-        return page_a_venir(titre, qui)
-
-
-# (titre dans le menu, fichier dans dashboard/, auteur, adresse, icône)
 PAGES = [
-    ("Accueil", None, "personne 5", "accueil", ":material/space_dashboard:"),
-    ("Les 3 réponses", "page_reponses", "personne 5", "reponses", ":material/insights:"),
-    ("Prix des fruits", "page_prix_fruits", "personne 1", "fruits", ":material/nutrition:"),
-    ("Prix des légumes", "page_prix_legumes", "personne 2", "legumes", ":material/eco:"),
-    ("Mon panier (gros → rayon)", "page_panier", "personne 4", "panier", ":material/shopping_basket:"),
-    ("Rappels", "page_rappels", "personne 5", "rappels", ":material/campaign:"),
+    ("Découvrir", "Accueil", accueil, "accueil", ":material/space_dashboard:"),
+    ("Les prix", "Prix de gros", page_prix.gros, "gros", ":material/warehouse:"),
+    ("Les prix", "Prix en supermarché", page_prix.supermarche, "supermarche", ":material/storefront:"),
+    ("Les prix", "Gros ou supermarché ?", page_comparer.afficher, "comparer", ":material/compare_arrows:"),
+    ("Comparer", "Les catégories", page_categories.afficher, "categories", ":material/category:"),
+    ("Comparer", "Les villes", page_villes.afficher, "villes", ":material/map:"),
+    ("Pour moi", "Mes produits et panier", page_mes_produits.afficher, "mes-produits", ":material/shopping_basket:"),
+    ("Pour moi", "Le calendrier d'achat", page_calendrier.afficher, "calendrier", ":material/calendar_month:"),
+    ("Pour moi", "Les rappels", page_rappels.afficher, "rappels", ":material/campaign:"),
+    ("Outils", "Simulateur de prix", page_simulateur.afficher, "simulateur", ":material/tune:"),
 ]
 
-try:
-    from dashboard.panier_etat import hydrater, compter_articles, total_courant, couverture_courante
-except ModuleNotFoundError as erreur:
-    if erreur.name != "dashboard.panier_etat":
-        raise
-    hydrater = lambda: None
-    compter_articles = lambda: 0
-    total_courant = lambda: None
-    couverture_courante = lambda: (0, 0)
-hydrater()
-nombre_panier = compter_articles()
-montant_panier = total_courant()
-badge = ""
-if nombre_panier:
-    badge = f" ({nombre_panier} article{'s' if nombre_panier > 1 else ''}"
-    if montant_panier is not None:
-        couverture = couverture_courante()
-        prefixe = " · sous-total " if couverture and len(set(couverture)) > 1 else " · "
-        badge += prefixe + f"{montant_panier:.2f} €".replace(".", ",")
-    badge += ")"
+PAGES_PAR_ADRESSE = {}
+pages = {}
+for rubrique, titre, fonction, adresse, symbole in PAGES:
+    page = st.Page(fonction, title=titre, url_path=adresse, icon=symbole, default=(adresse == "accueil"))
+    pages.setdefault(rubrique, []).append(page)
+    PAGES_PAR_ADRESSE[adresse] = page
+st.session_state["pages_agrowatch"] = PAGES_PAR_ADRESSE
 
-pages = []
-pages_par_route = {}
-for titre, module, qui, adresse, icone in PAGES:
-    fonction = accueil if module is None else charger_page(module, titre, qui)
-    if adresse == "panier" and badge:
-        titre = "Mon panier" + badge
-    pages.append(st.Page(fonction, title=titre, url_path=adresse, icon=icone,
-                         default=(module is None)))
-    pages_par_route[adresse] = pages[-1]
+navigation = st.navigation(pages)
+appliquer_habillage()
 
-st.html("""
-<style>
-[data-testid="stAppDeployButton"], [data-testid="stMainMenu"], #MainMenu,
-[data-testid="stStatusWidget"], [data-testid="InputInstructions"] {display:none!important;}
-[data-testid="stSidebarNavLink"] {min-height:44px; height:auto; white-space:normal;}
-[data-testid="stSidebarNavLink"] span {white-space:normal; overflow-wrap:anywhere; color:#f5fff3;}
-[data-testid="stSidebarNavLink"][aria-current="page"] span {color:#0b4a24;}
-[data-testid="stAppViewContainer"] :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible {
-    outline:3px solid #134c28 !important; outline-offset:3px !important;
-}
-[data-testid="stSidebar"] :is(a,button):focus-visible {
-    outline:3px solid #f6b31b !important; outline-offset:3px !important;
-}
-[data-testid="stMain"] :is(button,[role=tab],summary) {min-height:44px;}
-[data-testid="stMain"] [role=radiogroup] label {min-height:44px;}
-[data-testid="stMain"] small, [data-testid="stMain"] [data-testid="stCaptionContainer"] {
-    color:#445749;
-}
-[data-testid="stMetricValue"], [data-testid="stMetricValue"] :is(div,span) {white-space:normal; overflow:visible; text-overflow:clip;}
-.st-key-agrowatch_retour button {color:#1f5a2e; font-weight:650;}
-.st-key-accueil_actions [data-testid="stPageLink"] a {
-    min-height:50px; border:2px solid #1f5a2e; border-radius:12px; font-weight:700; padding:.45rem .8rem;
-}
-.st-key-accueil_actions [data-testid="stColumn"]:first-child a {background:#174726;color:#fff;}
-.st-key-accueil_actions [data-testid="stColumn"]:first-child a :is(p,span,svg) {color:#fff !important;}
-.st-key-accueil_actions [data-testid="stColumn"]:first-child a:hover {background:#0b351c;}
-.aw-footer {margin-top:2rem;padding:1.15rem 0;border-top:1px solid #afbaa9; color:#394d40; overflow-wrap:anywhere;}
-.aw-footer a {color:#1f5a2e;text-decoration:underline;}
-@media (max-width:640px) {
-    [data-testid="stMainBlockContainer"] {padding-left:1rem;padding-right:1rem;}
-    [data-testid="stMain"] [data-testid="stHorizontalBlock"] {flex-wrap:wrap;}
-    [data-testid="stMain"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {flex:1 1 100%;min-width:0;}
-    [data-testid="stMain"] [data-testid="stPlotlyChart"],
-    [data-testid="stMain"] [data-testid="stDataFrame"] {max-width:100%; min-width:0;}
-    .aw-bandeau .texte {padding:1.2rem !important;}
-    .aw-bandeau h1 {font-size:1.75rem !important;}
-    .aw-kpis, .aw-cotes {grid-template-columns:minmax(0,1fr) !important;}
-}
-</style>
-""")
-page = st.navigation(pages)
-accueil_route = pages_par_route["accueil"].url_path
-pages_par_url = {p.url_path: p for p in pages}
-historique = st.session_state.setdefault("agrowatch_historique", [])
-if not historique or historique[-1] != page.url_path:
-    historique.append(page.url_path)
 
-if page.url_path != accueil_route:
-    with st.container(key="agrowatch_retour"):
-        precedente = historique[-2] if len(historique) > 1 else accueil_route
-        if st.button("Retour", type="tertiary", icon=":material/arrow_back:", key="agrowatch_retour_action"):
-            historique[:] = historique[:-2] if len(historique) > 1 else []
-            st.switch_page(pages_par_url[precedente])
+def lancer_recherche():
+    st.session_state["recherche_rappels"] = st.session_state["recherche_globale"]
+    st.session_state["aller_aux_rappels"] = bool(st.session_state["recherche_globale"].strip())
+    st.session_state["recherche_globale"] = ""
 
-page.run()
-pied_de_page()
+
+if calculs.rappels_existent():
+    carte_etat("Données à jour", f"Dernier rappel le {charger_rappels()['date_publication'].max():%d/%m/%Y}. "
+               "Prix : FranceAgriMer – RNM.")
+milieu = barre_haute(navigation.title, liens=[("Source RNM", "https://rnm.franceagrimer.fr")])
+milieu.text_input("Rechercher", key="recherche_globale", on_change=lancer_recherche,
+                  placeholder="Rechercher un produit ou une marque dans les rappels…",
+                  label_visibility="collapsed", icon=":material/search:")
+if st.session_state.pop("aller_aux_rappels", False):
+    st.switch_page(PAGES_PAR_ADRESSE["rappels"])
+
+navigation.run()

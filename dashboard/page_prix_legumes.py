@@ -26,11 +26,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from analyses.calculs_legumes import (LEGUMES_SUIVIS, annees_completes, comparaison_semaine,  # noqa: E402
                                       couper_les_trous, evolution_annuelle, prix_hebdo, volatilite)
 from common.base import CHEMIN_BASE, lire_prix  # noqa: E402
-from dashboard.theme import chargement_cotations
 from dashboard.theme import (ENCRE_CLAIRE, SAUGE, TERRE_CUITE, appliquer_theme, cotes,  # noqa: E402
                              couleurs_pour, en_tete, mise_en_forme, section, source)
-
-from dashboard.controles_prix import MAX_COURBES, ajouter_depuis_rayon, axe_temps
 
 CODE_MARCHE = 2502
 
@@ -39,7 +36,7 @@ CODE_MARCHE = 2502
 # Chargement des données
 # ---------------------------------------------------------------------------
 
-@st.cache_data(show_spinner=False)
+@st.cache_data
 def charger():
     return lire_prix(code_marche=CODE_MARCHE, au_kg=True)
 
@@ -75,8 +72,8 @@ def graphique_indice(evo, couleurs, premiere):
                                     "<extra>%{fullData.name}</extra>")
     fig.for_each_trace(lambda t: t.update(name=t.name.capitalize()))
     fig.add_hline(y=100, line=dict(color=ENCRE_CLAIRE, width=1, dash="dot"))
-    fig.update_xaxes(title_text="Année", dtick=1, automargin=True)
-    return mise_en_forme(fig, hauteur=420).update_layout(separators=", ")
+    fig.update_xaxes(dtick=1)
+    return mise_en_forme(fig, hauteur=380)
 
 
 def graphique_volatilite(vol):
@@ -93,7 +90,7 @@ def graphique_volatilite(vol):
                       "%{customdata[2]:.1f} %<extra></extra>"))
     fig.update_xaxes(title_text="Coefficient de variation moyen dans l'année (%)", rangemode="tozero")
     fig.update_yaxes(showgrid=False)
-    return mise_en_forme(fig, hauteur=80 + 28 * len(classe)).update_layout(separators=", ")
+    return mise_en_forme(fig, hauteur=80 + 28 * len(classe))
 
 
 def graphique_hebdo(hebdo, couleurs):
@@ -104,7 +101,7 @@ def graphique_hebdo(hebdo, couleurs):
                       hovertemplate="%{x|%d/%m/%Y} : %{y:.2f} €/kg<extra>%{fullData.name}</extra>")
     fig.for_each_trace(lambda t: t.update(name=t.name.capitalize()))
     fig.update_yaxes(rangemode="tozero")
-    return mise_en_forme(axe_temps(fig), hauteur=420).update_layout(separators=", ")
+    return mise_en_forme(fig, hauteur=380)
 
 
 # ---------------------------------------------------------------------------
@@ -118,12 +115,12 @@ def afficher():
             "et les légumes dont le prix bouge le plus.")
 
     if not os.path.exists(CHEMIN_BASE):
-        st.warning("Données de prix indisponibles pour le moment.")
+        st.error("La base n'existe pas encore. Dans le terminal, lancez : `python common/base.py`")
         return
-    with chargement_cotations("Chargement des prix des légumes…"):
-        df = charger()
+    df = charger()
     if df.empty:
-        st.warning("Données de prix des légumes indisponibles pour le moment.")
+        st.warning("Aucun prix de légumes dans la base : ajoutez `data/clean/gms_legumes.csv` "
+                   "puis relancez `python common/base.py`.")
         return
     date_donnees = pd.to_datetime(df["date_recuperation"]).max().strftime("%d/%m/%Y")
     annees = annees_completes(df)
@@ -131,7 +128,7 @@ def afficher():
     df, garder_bio, mode = _filtres_communs(df)
     legumes = sorted(df["produit"].dropna().unique())
     defaut = [p for p in LEGUMES_SUIVIS if p in legumes] or legumes[:1]
-    choix = st.multiselect("Légumes suivis", legumes, default=defaut[:MAX_COURBES], max_selections=MAX_COURBES,
+    choix = st.multiselect("Légumes suivis", legumes, default=defaut,
                            format_func=str.capitalize, placeholder="Choisir des légumes")
     if not choix:
         st.info("Choisissez au moins un légume.")
@@ -156,17 +153,16 @@ def afficher():
         if hors_saison:
             detail = f"Pas relevé récemment · dernier prix le {c['date']:%d/%m/%Y}"
         elif c["habituel"]:
-            detail = f"Habituellement {format(c['habituel'], '.2f').replace('.', ',')} €/kg à cette période"
+            detail = f"Habituellement {c['habituel']:.2f} €/kg à cette période"
         else:
             detail = "Pas assez d'historique pour comparer"
         lignes.append({"nom": produit.capitalize(), "couleur": couleurs[produit], "prix": c["prix"],
                        "ecart_pct": None if hors_saison else c["ecart_pct"], "detail": detail})
     cotes(lignes)
-    ajouter_depuis_rayon(df[df["produit"].isin(choix)], "GMS légumes", "legumes")
 
     if len(annees) < 2:
         st.info("Il faut au moins deux années complètes de relevés pour les sections suivantes : "
-                "lancez la collecte complète (`python scripts/collecte_gms_legumes.py`).")
+                "lancez la collecte complète (`python -m scripts.collecter gms_legumes`).")
         return
 
     # --- 2. Dix ans de hausse ---
@@ -188,33 +184,28 @@ def afficher():
     # --- 3. Les prix les plus instables ---
     section(3, "Les prix les plus instables",
             "Coefficient de variation : de combien le prix s'écarte de sa moyenne au fil d'une année, "
-            "en %. En rouge, la moitié la plus instable. Jusqu’à 12 légumes, classés selon leur instabilité.")
+            "en %. En rouge, la moitié la plus instable. Tous les légumes relevés, pas seulement ceux choisis.")
     vol = volatilite(hebdo_tous, annees)
     if vol.empty:
         st.info("Pas assez d'années de relevés pour classer les légumes.")
     else:
-        st.plotly_chart(graphique_volatilite(vol.head(12)), width="stretch", config={"displayModeBar": False})
+        st.plotly_chart(graphique_volatilite(vol), width="stretch", config={"displayModeBar": False})
         plus, moins = vol.iloc[0], vol.iloc[-1]
         st.markdown(f"**Le plus instable** · {plus['produit'].capitalize()} : entre "
-                    f"{format(plus['prix_min_annee'], '.2f').replace('.', ',')} et {format(plus['prix_max_annee'], '.2f').replace('.', ',')} €/kg dans une même année, "
+                    f"{plus['prix_min_annee']:.2f} et {plus['prix_max_annee']:.2f} €/kg dans une même année, "
                     f"en moyenne. **Le plus stable** · {moins['produit'].capitalize()}.")
 
     # --- 4. Semaine après semaine ---
     section(4, "Semaine après semaine",
             "Médiane de chaque semaine, toutes variétés et provenances. La courbe s'interrompt quand "
             "le légume n'est pas relevé (pas de relevés de mars à septembre 2020 : Covid).")
-    if st.toggle("Afficher l’historique des prix", key="voir_historique_legumes"):
-        annee_min, annee_max = int(hebdo["annee"].min()), int(hebdo["annee"].max())
+    annee_min, annee_max = int(hebdo["annee"].min()), int(hebdo["annee"].max())
+    if annee_min < annee_max:
+        periode = st.slider("Période", annee_min, annee_max, (annee_min, annee_max), key="periode_legumes")
+    else:
         periode = (annee_min, annee_max)
-        if annee_min < annee_max:
-            periode = st.slider("Années affichées", annee_min, annee_max,
-                                (max(annee_min, annee_max - 2), annee_max), key="periode_legumes")
-        vue = hebdo[hebdo["annee"].between(*periode)]
-        if vue.empty:
-            st.info("Aucun prix pour la période choisie.")
-        else:
-            st.plotly_chart(graphique_hebdo(vue, couleurs), width="stretch",
-                            config={"displayModeBar": False})
+    st.plotly_chart(graphique_hebdo(hebdo[hebdo["annee"].between(*periode)], couleurs),
+                    width="stretch", config={"displayModeBar": False})
 
     source(f"Source : FranceAgriMer – RNM, marché 2502 « Légumes France DÉTAIL GMS », prix moyens "
            f"en € TTC le kg. Données récupérées le {date_donnees}. Traitement : projet AgroWatch.")

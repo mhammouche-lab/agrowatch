@@ -16,6 +16,6 @@ venv/
 # Divers
 .DS_Store
 .env
+data/mes_produits.json
 
 .panier-etats/
-apercu-recette.*.log

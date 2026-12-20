@@ -1,8 +1,8 @@
 """
 Page « Prix des fruits » du dashboard (personne 1).
 
-Lancer la page seule (depuis le dossier du projet, après  python common/base.py) :
-    streamlit run dashboard/page_prix_fruits.py
+Lancer la page seule (depuis le dossier du projet, après  python -m common.base) :
+    python -m streamlit run dashboard/page_prix_fruits.py
 
 Dans l'application complète (dashboard/app.py, personne 5) :
     from dashboard.page_prix_fruits import afficher
@@ -13,21 +13,16 @@ prix en € TTC le kg uniquement. Style : dashboard/theme.py et .streamlit/confi
 """
 
 import os
-import sys
 
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 from common.base import CHEMIN_BASE, lire_prix
-from dashboard.theme import chargement_cotations
+from dashboard.filtres import afficher_filtres
 from dashboard.theme import (ECHELLE_PRIX, ENCRE_CLAIRE, appliquer_theme, cotes, couleurs_pour,
                              en_tete, mise_en_forme, section, source)
-
-from dashboard.controles_prix import MAX_COURBES, ajouter_depuis_rayon, axe_temps
 
 CODE_MARCHE = 2503
 MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
@@ -126,7 +121,7 @@ def bande_annees_precedentes(hebdo, produit, semaines_par_annee, nb_annees=ANNEE
 # Chargement des données
 # ---------------------------------------------------------------------------
 
-@st.cache_data(show_spinner=False)
+@st.cache_data
 def charger():
     df = lire_prix(code_marche=CODE_MARCHE, au_kg=True)
     semaines_par_annee = df.groupby(df["date_debut"].dt.year)["date_debut"].nunique()
@@ -134,15 +129,9 @@ def charger():
 
 
 def _filtres_communs(df):
-    """Filtres bio / origine de la personne 3 (dashboard/filtres.py), s'ils sont déjà dans main.
-
-    Sans ces filtres, on garde seulement le conventionnel (hors bio), comme le notebook
-    1_saisonnalite_fruits : mélanger bio et conventionnel fausserait les prix et les mois.
+    """Filtres bio / origine de la personne 3 (dashboard/filtres.py), « Conventionnel » par défaut :
+    mélanger bio et conventionnel fausserait les prix et les mois.
     Renvoie (df filtré, texte qui décrit ce qui est affiché)."""
-    try:
-        from dashboard.filtres import afficher_filtres
-    except ImportError:
-        return df[~df["bio"]], "conventionnel, hors bio"
     df = afficher_filtres(df, cle="fruits")
     if df.empty:
         return df, "aucun prix"
@@ -184,7 +173,7 @@ def graphique_annee(annee, cette_annee, bande, couleur):
                              hovertemplate="%{customdata} : %{y:.2f} €/kg<extra>" + str(annee) + "</extra>"))
     _axe_mois(fig)
     fig.update_yaxes(title_text="€ TTC / kg", rangemode="tozero")
-    return mise_en_forme(fig, hauteur=360).update_layout(separators=", ")
+    return mise_en_forme(fig, hauteur=360)
 
 
 def graphique_calendrier(saison, produits):
@@ -203,7 +192,7 @@ def graphique_calendrier(saison, produits):
         hoverongaps=False))
     fig.update_yaxes(autorange="reversed", showgrid=False)
     fig.update_xaxes(showline=False, ticks="", side="top")
-    return mise_en_forme(fig, hauteur=max(280, 125 + 46 * len(tableau))).update_layout(separators=", ")
+    return mise_en_forme(fig, hauteur=90 + 46 * len(tableau))
 
 
 def graphique_long_terme(hebdo, couleurs):
@@ -215,7 +204,7 @@ def graphique_long_terme(hebdo, couleurs):
                       hovertemplate="%{x|%d/%m/%Y} : %{y:.2f} €/kg<extra>%{fullData.name}</extra>")
     fig.for_each_trace(lambda t: t.update(name=t.name.capitalize()))
     fig.update_yaxes(rangemode="tozero")
-    return mise_en_forme(axe_temps(fig), hauteur=420).update_layout(separators=", ")
+    return mise_en_forme(fig, hauteur=380)
 
 
 # ---------------------------------------------------------------------------
@@ -229,19 +218,19 @@ def afficher():
             "et le bon moment pour les acheter.")
 
     if not os.path.exists(CHEMIN_BASE):
-        st.warning("Données de prix indisponibles pour le moment.")
+        st.error("La base n'existe pas encore. Dans le terminal, lancez : `python -m common.base`")
         return
-    with chargement_cotations("Chargement des prix des fruits…"):
-        df, semaines_par_annee = charger()
+    df, semaines_par_annee = charger()
     if df.empty:
-        st.warning("Données de prix des fruits indisponibles pour le moment.")
+        st.warning("Aucun prix de fruits dans la base : ajoutez `data/clean/gms_fruits.csv` "
+                   "puis relancez `python -m common.base`.")
         return
     date_donnees = pd.to_datetime(df["date_recuperation"]).max().strftime("%d/%m/%Y")
 
     df, mode = _filtres_communs(df)
     fruits = sorted(df["produit"].dropna().unique())
     defaut = [f for f in FRUITS_SUIVIS if f in fruits] or fruits[:1]
-    choix = st.multiselect("Fruits suivis", fruits, default=defaut[:MAX_COURBES], max_selections=MAX_COURBES,
+    choix = st.multiselect("Fruits suivis", fruits, default=defaut,
                            format_func=str.capitalize, placeholder="Choisir des fruits")
     if not choix:
         st.info("Choisissez au moins un fruit.")
@@ -265,13 +254,12 @@ def afficher():
         if hors_saison:
             detail = f"Hors saison · dernier relevé le {c['date']:%d/%m/%Y}"
         elif c["habituel"]:
-            detail = f"Habituellement {format(c['habituel'], '.2f').replace('.', ',')} €/kg à cette période"
+            detail = f"Habituellement {c['habituel']:.2f} €/kg à cette période"
         else:
             detail = "Pas assez d'historique pour comparer"
         lignes.append({"nom": produit.capitalize(), "couleur": couleurs[produit], "prix": c["prix"],
                        "ecart_pct": None if hors_saison else c["ecart_pct"], "detail": detail})
     cotes(lignes)
-    ajouter_depuis_rayon(df[df["produit"].isin(choix)], "GMS fruits", "fruits")
 
     # --- 2. Cette année face aux années précédentes ---
     section(2, "Cette année face aux années précédentes",
@@ -305,18 +293,10 @@ def afficher():
     section(4, "Dix ans de prix",
             "Médiane de chaque semaine, toutes variétés et provenances. La courbe s'interrompt quand "
             "le fruit n'est pas relevé (hors saison, et pas de relevés de mars à septembre 2020 : Covid).")
-    if st.toggle("Afficher l’historique des prix", key="voir_historique_fruits"):
-        annee_min, annee_max = int(hebdo["annee"].min()), int(hebdo["annee"].max())
-        periode = (annee_min, annee_max)
-        if annee_min < annee_max:
-            periode = st.slider("Années affichées", annee_min, annee_max,
-                                (max(annee_min, annee_max - 2), annee_max), key="periode_fruits")
-        vue = hebdo[hebdo["annee"].between(*periode)]
-        if vue.empty:
-            st.info("Aucun prix pour la période choisie.")
-        else:
-            st.plotly_chart(graphique_long_terme(vue, couleurs), width="stretch",
-                            config={"displayModeBar": False})
+    annee_min, annee_max = int(hebdo["annee"].min()), int(hebdo["annee"].max())
+    periode = st.slider("Période", annee_min, annee_max, (annee_min, annee_max))
+    st.plotly_chart(graphique_long_terme(hebdo[hebdo["annee"].between(*periode)], couleurs),
+                    width="stretch", config={"displayModeBar": False})
 
     source(f"Source : FranceAgriMer – RNM, marché 2503 « Fruits France DÉTAIL GMS », prix moyens "
            f"en € TTC le kg. Données récupérées le {date_donnees}. Traitement : projet AgroWatch.")

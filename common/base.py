@@ -18,24 +18,24 @@ Règles :
 
 import os
 import sqlite3
+import sys
 
 import pandas as pd
 
 DOSSIER_PROJET = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, DOSSIER_PROJET)
 CHEMIN_BASE = os.path.join(DOSSIER_PROJET, "data", "agrowatch.db")
 DOSSIER_PROPRE = os.path.join(DOSSIER_PROJET, "data", "clean")
 
 # Fichiers de prix au format commun (common/schema.md, partie 2) -> table "prix"
 FICHIERS_PRIX = {
-    # Détail (grandes surfaces et magasins bio)
     "gms_fruits.csv": "Personne 1",
-    "gms_viande.csv": "Personne 1",
     "gms_legumes.csv": "Personne 2",
     "bio_magasins.csv": "Personne 3",
+    "rungis.csv": "Personne 4",
+    "gms_viande.csv": "Personne 1",
     "gms_lait_oeufs.csv": "Personne 3",
     "gms_poisson.csv": "Personne 5",
-    # Grossistes
-    "rungis.csv": "Personne 4",
     "grossistes_fruits_legumes.csv": "Personne 4",
     "rungis_viande.csv": "Personne 2",
     "rungis_poisson.csv": "Personne 2",
@@ -125,7 +125,7 @@ def _verifier_colonnes(df, attendues, nom):
 
 def charger_prix(con, chemin_csv):
     """Ajoute (ou remplace) les lignes d'un CSV propre dans la table prix. Renvoie le nombre de lignes."""
-    df = pd.read_csv(chemin_csv)
+    df = pd.read_csv(chemin_csv, low_memory=False)
     df = _verifier_colonnes(df, COLONNES_PRIX, os.path.basename(chemin_csv)).copy()
 
     df["date_debut"] = pd.to_datetime(df["date_debut"]).dt.strftime("%Y-%m-%d")
@@ -176,8 +176,33 @@ def construire_base(chemin=CHEMIN_BASE, dossier=DOSSIER_PROPRE):
         bilan.append((FICHIER_RAPPELS, "Personne 5", "rappels", charger_rappels(con, chemin_rappels)))
     else:
         bilan.append((FICHIER_RAPPELS, "Personne 5", "rappels", "absent"))
+    bilan.append(("(résumé)", "dashboard", "semaines", construire_semaines(con)))
     con.close()
     return pd.DataFrame(bilan, columns=["fichier", "qui", "table", "lignes chargées"])
+
+
+def construire_semaines(con):
+    from common.marches import categorie, ville
+    df = pd.read_sql_query(
+        "SELECT date_debut, code_marche, stade, produit, bio, unite, taxe, prix_moyen, prix_ttc_kg FROM prix "
+        "WHERE prix_moyen IS NOT NULL OR prix_ttc_kg IS NOT NULL", con)
+    au_kg = df["prix_ttc_kg"].notna()
+    df["prix"] = df["prix_ttc_kg"].where(au_kg, df["prix_moyen"])
+    df["unite"] = ("€ " + df["taxe"].fillna("HT") + " / " + df["unite"].fillna("pièce")).where(~au_kg, "€ TTC / kg")
+    dates = pd.to_datetime(df["date_debut"])
+    df["semaine"] = (dates - pd.to_timedelta(dates.dt.weekday, unit="D")).dt.strftime("%Y-%m-%d")
+    df["categorie"] = df["code_marche"].map(categorie)
+    df["ville"] = df["code_marche"].map(ville)
+    df["circuit"] = df["stade"].map({"Grossistes": "Gros", "Détail GMS": "Supermarché",
+                                     "Détail magasins bio": "Magasin bio"})
+    semaines = (df.groupby(["semaine", "categorie", "circuit", "ville", "code_marche", "produit", "bio", "unite"],
+                           as_index=False)["prix"].median())
+    semaines["prix"] = semaines["prix"].round(3)
+    with con:
+        con.execute("DROP TABLE IF EXISTS semaines")
+        semaines.to_sql("semaines", con, index=False)
+        con.execute("CREATE INDEX idx_semaines ON semaines (categorie, circuit, produit)")
+    return len(semaines)
 
 
 def lire_prix(produits=None, stade=None, code_marche=None, debut=None, fin=None,
