@@ -7,9 +7,9 @@ On scrape les prix des **produits frais** sur le site du RNM (FranceAgriMer) : f
 Source principale : FranceAgriMer - RNM (rnm.franceagrimer.fr), réutilisation autorisée avec mention de la source.
 Rappels de produits : API publique RappelConso.
 
-## Le projet en bref (mis à jour le 8 décembre 2026)
+## Le projet en bref (mis à jour le 20 décembre 2026)
 
-**Ce qu'on récupère :** 40 marchés du RNM, seulement en **détail** (prix en magasin) et chez les **grossistes** (prix de gros). Un marché = une page de prix du site, avec son numéro. La collecte des nouveaux marchés est en cours.
+**Ce qu'on récupère :** 40 marchés du RNM, seulement en **détail** (prix en magasin) et chez les **grossistes** (prix de gros). Un marché = une page de prix du site, avec son numéro.
 
 | Produits | Grandes surfaces | Magasins bio | Grossistes |
 |---|---|---|---|
@@ -39,10 +39,10 @@ Rappels de produits : API publique RappelConso.
 | La collecte, marché par marché | [scripts/collecter.py](scripts/collecter.py) |
 | La vérification des données | [scripts/verifier.py](scripts/verifier.py) |
 | L'analyse des fruits | [Notebook](analyses/1_saisonnalite_fruits.ipynb) et [graphique](figures/heatmap_mois_fruits.png) |
-| L'analyse des légumes | Branche personne-2 : [notebook](https://github.com/mhammouche-lab/agrowatch/blob/personne-2/analyses/2_evolution_volatilite.ipynb) |
-| L'analyse du bio (en cours) | Branche personne-3 : [notebook](https://github.com/mhammouche-lab/agrowatch/blob/personne-3/analyses/3_bio.ipynb) |
-| La comparaison Rungis et magasins (en cours) | Branche personne-4 : [notebook](https://github.com/mhammouche-lab/agrowatch/blob/personne-4/analyses/4_gros_vs_rayon.ipynb) |
-| Le dashboard | Branche personne-5 : [dashboard/](https://github.com/mhammouche-lab/agrowatch/tree/personne-5/dashboard) |
+| L'analyse des légumes | [Notebook](analyses/2_evolution_volatilite.ipynb) |
+| L'analyse du bio | [Notebook](analyses/3_bio.ipynb) |
+| La comparaison Rungis et magasins | [Notebook](analyses/4_gros_vs_rayon.ipynb) |
+| Le dashboard | [dashboard/app.py](dashboard/app.py) : `python -m common.base`, puis `streamlit run dashboard/app.py` |
 | Les tests | [tests/](tests) |
 | Qui a fait quoi | [Plus bas sur cette page](#qui-fait-quoi) |
 | Les limites rencontrées | [Pièges connus du site](#pièges-connus-du-site-rnm) |
@@ -108,18 +108,15 @@ Vérifications faites le 25/11/2026 : le robots.txt du RNM n'interdit que `/cata
 
 ### Exemple : récupérer ses données
 
-```python
-from common.scraper_rnm import recuperer_historique
-from common.nettoyage import nettoyer
-
-brut = recuperer_historique(2502, "2015-01-05", "2026-11-23")   # légumes en grande surface
-brut.to_csv("data/raw/gms_legumes.csv", index=False)
-
-propre = nettoyer(brut)
-propre.to_csv("data/clean/gms_legumes.csv", index=False)
+```bash
+python -m scripts.collecter gms_legumes --test   # 3 dates seulement, pour vérifier
+python -m scripts.collecter gms_legumes          # tout l'historique -> data/raw/gms_legumes_brut.csv et data/clean/gms_legumes.csv
+python -m scripts.verifier gms_legumes           # doit finir par « TOUT EST BON »
 ```
 
-Avant de lancer l'historique complet, testez sur 2 ou 3 semaines, et donnez votre adresse de contact au scraper (elle n'est pas écrite dans le code), dans le terminal, avant de lancer le script :
+La liste des noms de fichiers et de leurs marchés est dans `FICHIERS`, en haut de `scripts/collecter.py`.
+
+Avant de lancer l'historique complet, testez avec `--test`, et donnez votre adresse de contact au scraper (elle n'est pas écrite dans le code), dans le terminal, avant de lancer le script :
 
 ```bash
 export AGROWATCH_CONTACT="votre.adresse@ecole.fr"     # Mac / Linux
@@ -150,7 +147,7 @@ $env:AGROWATCH_CONTACT = "votre.adresse@ecole.fr"     # Windows (PowerShell)
 - `data/agrowatch.db` et le script `common/base.py` qui la crée
 - Le JSON final (`scripts/export_json.py`) et `docs/tableau_donnees.md`
 
-**Créer la base commune** (après avoir mis les CSV propres dans `data/clean/`) : `python common/base.py`. Détails dans `common/schema.md`, partie 5.
+**Créer la base commune** (après avoir mis les CSV propres dans `data/clean/`) : `python -m common.base`. Détails dans `common/schema.md`, partie 5.
 
 ### Personne 2 : légumes en grande surface, viande et poisson de gros
 **Source :** RNM, Légumes France DETAIL GMS, marché **2502** (rnm.franceagrimer.fr/prix?M2502:MARCHE), € TTC/kg, chaque semaine depuis 2015. **En plus :** grossistes de Rungis, viande (**153, 156, 157, 158, 159, 162, 168**) et poisson (**121, 502, 503, 504, 505**).
@@ -268,7 +265,7 @@ Tous les livrables du tableau sont attendus en fin de semaine. Les responsabilit
 
 ## Règles pour travailler ensemble
 
-- **Pour la collecte :** on utilise le scraper commun, sans enlever la pause de 3 secondes. Si le site refuse (403 ou 429), on arrête.
+- **Pour la collecte :** on utilise le script commun (`scripts/collecter.py`), sans enlever la pause de 1 seconde (elle était de 3 secondes pour les premières collectes). Si le site refuse (403 ou 429), on arrête.
 - **Les noms de fichiers** de « Qui fait quoi » sont à respecter : la base et la mise à jour cherchent ces noms dans `data/clean/`. Le CSV brut porte le même nom avec `_brut`, dans `data/raw/`.
 - **On récupère `main` avant de commencer**, et on ouvre une PR dès que son code est prêt.
 - **Chacun ne modifie que ses propres fichiers.** Les fichiers de `common/` ne changent qu'après accord du groupe.
