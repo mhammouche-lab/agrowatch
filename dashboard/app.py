@@ -195,18 +195,19 @@ def afficher_retour():
     historique = st.session_state.setdefault("historique_pages", [])
     if not historique or historique[-1] != adresse:
         historique.append(adresse)
+    if adresse == "accueil":
+        return
     with st.container(key="navigation_retour"):
         st.html("""
         <style>
         .st-key-navigation_retour button {
             padding: 0; min-height: 1.5rem; border: 0; background: transparent;
         }
-        .st-key-navigation_retour button { translate: 8px -4px; }
-        .st-key-navigation_retour button p { color: #1f5a2e; font-weight: 400; }
+        .st-key-navigation_retour button { translate: 18px -7px; }
+        .st-key-navigation_retour button p { color: #34763e; font-weight: 400; }
         </style>
         """)
-        if st.button("← Retour", type="tertiary",
-                     disabled=adresse == "accueil" and len(historique) == 1):
+        if st.button("← Retour", type="tertiary"):
             historique.pop()
             st.switch_page(PAGES_PAR_ADRESSE[historique[-1] if historique else "accueil"])
 
