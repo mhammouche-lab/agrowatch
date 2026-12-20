@@ -18,9 +18,13 @@ demande la page, puis recopie le tableau des prix.
 
 On veut **une page par semaine, de janvier 2015 à aujourd'hui**, soit environ 620 semaines par marché.
 
-- Pour chaque marché, le programme construit la liste des lundis depuis le 5 janvier 2015.
-  Le script commun (`scripts/collecter.py`) peut aussi demander au site la liste des dates qu'il a publiées
-  (le lien « toutes les dates du marché »), puis en garder une par semaine.
+- Pour chaque marché, le script commun (`python -m scripts.collecter <nom>`) demande d'abord au site
+  la liste de toutes les dates qu'il a publiées (le lien « toutes les dates du marché »).
+- Il en garde **une par semaine** : celle qui est la plus proche du mercredi, depuis janvier 2015.
+- Les données de Rungis viande et poisson (personne 2) ont été collectées avant ce script commun, avec
+  **un lundi par semaine** : le site renvoie alors le dernier jour publié avant ce lundi (souvent le jeudi,
+  le vendredi ou le samedi). C'est aussi une page par semaine, mais pas toujours le même jour que le script commun.
+  Pour ne pas mélanger les deux méthodes, ces fichiers ne doivent pas être recollectés en partie avec le script commun.
 - Deux marchés sont publiés **une fois par mois** (155 et 3017) : on garde alors une page par mois.
 - Un marché de viande (153, produits tripiers) n'est publié **que tous les 15 jours** : certaines semaines n'ont donc pas de page.
 
@@ -38,7 +42,7 @@ dans le navigateur, on voit le formulaire envoyé et ses champs.
 
 **Le piège du site :** si aucune page n'existe à la date demandée, le site ne renvoie pas d'erreur.
 Il renvoie **la dernière page publiée avant cette date**, sans prévenir. Le programme vérifie donc la date
-écrite sur la page : elle doit tomber dans les 6 jours avant la date demandée (dans le même mois pour les
+écrite sur la page : elle doit tomber dans la même semaine que la date demandée (le même mois pour les
 marchés mensuels). Sinon, la page est écartée, ce qui évite de compter deux fois les mêmes prix.
 
 **Respect du site :**

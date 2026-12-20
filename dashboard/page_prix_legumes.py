@@ -162,7 +162,7 @@ def afficher():
 
     if len(annees) < 2:
         st.info("Il faut au moins deux années complètes de relevés pour les sections suivantes : "
-                "lancez la collecte complète (`python scripts/collecte_gms_legumes.py`).")
+                "lancez la collecte complète (`python -m scripts.collecter gms_legumes`).")
         return
 
     # --- 2. Dix ans de hausse ---
