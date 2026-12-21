@@ -30,6 +30,20 @@ def test_surcout_bio():
     assert m.loc[0, "ecart_median_pct"] == -10.0, m
 
 
+def test_surcout_bio_meme_variete():
+    # Tomate cerise bio contre tomate ronde conventionnelle : on ne doit PAS les comparer
+    lignes = [dict(prix("2026-11-16", "Détail GMS", "tomate", True, 8.0), variete="cerise"),
+              dict(prix("2026-11-16", "Détail GMS", "tomate", False, 6.0), variete="cerise allongée rouge"),
+              dict(prix("2026-11-16", "Détail GMS", "tomate", False, 3.0), variete="ronde rouge")]
+    s = equipe.surcout_bio(pd.DataFrame(lignes), min_semaines=1)
+    assert round(s.loc[0, "surcout_median_pct"], 1) == 33.3, s   # 8 / 6, pas 8 / 4,5
+    # Poire bio sans variété : comparée à toutes les poires conventionnelles
+    lignes = [dict(prix("2026-11-16", "Détail GMS", "poire", True, 4.0), variete=None),
+              dict(prix("2026-11-16", "Détail GMS", "poire", False, 3.0), variete="Conférence")]
+    s = equipe.surcout_bio(pd.DataFrame(lignes), min_semaines=1)
+    assert round(s.loc[0, "surcout_median_pct"], 1) == 33.3, s
+
+
 def test_ecart_rungis():
     # Rungis le mercredi 18/11, GMS le lundi 16/11 : même semaine
     gros = pd.DataFrame([prix("2026-11-18", "Grossistes", "poireau", False, 1.0)])
@@ -50,6 +64,7 @@ def test_resume_pilote():
 
 if __name__ == "__main__":
     test_surcout_bio()
+    test_surcout_bio_meme_variete()
     test_ecart_rungis()
     test_resume_pilote()
     print("Tous les tests de equipe passent.")

@@ -76,7 +76,7 @@ AVANCEES = [
         "chiffres": [],
         "a_retenir": [
             "Nouvelle collecte : magasins spécialisés bio (marchés RNM 3026 et 3027), depuis mars 2022.",
-            "Méthode : même semaine, même produit, même origine, prix au kg uniquement, médiane par semaine.",
+            "Méthode : même semaine, même produit, même type de variété, même origine, prix au kg uniquement, médiane par semaine.",
             "Filtres communs « Bio / Conventionnel » et « Origine » pour toutes les pages du dashboard.",
         ],
         "figures": ["bio_vs_conventionnel.png", "magasin_bio_vs_gms.png"],
@@ -159,21 +159,36 @@ def _prix_bio_hebdo(df=None):
     df["bio"] = df["bio"].astype(str).str.lower().isin(["true", "1", "vrai"])
     df.loc[df["stade"] == STADE_BIO, "bio"] = True
     df["semaine"] = semaine(df["date_debut"])
-    cle = ["semaine", "produit", "origine", "stade", "bio"]
+    df["type_variete"] = _type_variete(df)
+    cle = ["semaine", "produit", "type_variete", "origine", "stade", "bio"]
     return df.groupby(cle, as_index=False)["prix_ttc_kg"].median()
+
+
+def _type_variete(df):
+    """Type de variété = 1er mot de la variété ("cerise allongée rouge" -> "cerise").
+
+    Sans ça, on comparait des tomates cerises bio à des tomates rondes conventionnelles
+    (tomate à +125 % au lieu de +76 %). Si un des côtés (GMS conventionnel, GMS bio,
+    magasin bio) n'indique jamais la variété d'un produit, on compare ce produit sans variété."""
+    if "variete" not in df:
+        return pd.Series("", index=df.index)
+    types = df["variete"].fillna("").astype(str).str.split().str[0].fillna("").str.lower()
+    sans = (types == "").groupby([df["produit"], df["stade"], df["bio"]]).all()
+    produits_sans = set(sans[sans].index.get_level_values(0))
+    return types.where(~df["produit"].isin(produits_sans), "")
 
 
 def surcout_bio(df=None, min_semaines=MIN_SEMAINES_BIO):
     """En grande surface : de combien le bio est-il plus cher que le conventionnel ?
 
-    Comparaison à même semaine, même produit, même origine. Une ligne par produit :
+    Comparaison à même semaine, même produit, même type de variété, même origine. Une ligne par produit :
     produit, prix_conv_median, prix_bio_median, surcout_median_pct, nb_semaines."""
     colonnes = ["produit", "prix_conv_median", "prix_bio_median", "surcout_median_pct", "nb_semaines"]
     prix = _prix_bio_hebdo(df)
     if prix.empty:
         return pd.DataFrame(columns=colonnes)
     gms = prix[prix["stade"] == STADE_RAYON]
-    paires = gms.pivot_table(index=["semaine", "produit", "origine"], columns="bio", values="prix_ttc_kg")
+    paires = gms.pivot_table(index=["semaine", "produit", "type_variete", "origine"], columns="bio", values="prix_ttc_kg")
     if True not in paires or False not in paires:
         return pd.DataFrame(columns=colonnes)
     paires = paires.rename(columns={True: "bio", False: "conv"}).dropna(subset=["bio", "conv"]).reset_index()
@@ -197,7 +212,7 @@ def magasin_bio_vs_gms(df=None, min_semaines=MIN_SEMAINES_BIO):
     if prix.empty:
         return pd.DataFrame(columns=colonnes)
     bio = prix[prix["bio"]]
-    paires = bio.pivot_table(index=["semaine", "produit", "origine"], columns="stade", values="prix_ttc_kg")
+    paires = bio.pivot_table(index=["semaine", "produit", "type_variete", "origine"], columns="stade", values="prix_ttc_kg")
     if STADE_RAYON not in paires or STADE_BIO not in paires:
         return pd.DataFrame(columns=colonnes)
     paires = (paires.rename(columns={STADE_RAYON: "gms", STADE_BIO: "magasin"})
