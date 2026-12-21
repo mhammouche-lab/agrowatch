@@ -39,8 +39,8 @@ On a gardé une date par semaine depuis janvier 2015 (une par mois pour les marc
 Avant de lancer la collecte, on a vérifié le fichier robots.txt du site le 25/11/2026 : seules les pages /catalogue? sont interdites, alors que les pages /prix qu'on utilise sont autorisées (les preuves sont dans docs/conformite.md). On a aussi respecté quelques règles pour ne pas surcharger le site :
 
 - une pause entre chaque page (3 secondes au début, puis 1 seconde) ;
-- un User-Agent qui indique notre projet (« AgroWatch - projet étudiant Eugenia School ») avec une adresse de contact ;
+- un User-Agent qui indique notre projet (« AgroWatch - projet étudiant Eugenia School ») ;
 - un arrêt automatique si le site refuse nos requêtes (erreurs 403 ou 429) ;
-- un cache pour ne jamais télécharger deux fois la même page, ce qui permet aussi de reprendre une collecte interrompue.
+- ne jamais redemander une page déjà récupérée : le script enregistre les prix au fur et à mesure (toutes les 50 pages) et, si on le relance, il repart du fichier déjà commencé en sautant les dates déjà faites.
 
 Pour donner un ordre de grandeur, la partie bio représente à elle seule 4 marchés, 240 semaines par marché et un peu plus de 20 000 prix. Les fruits en grande surface représentent 586 semaines et environ 27 000 prix.

@@ -40,7 +40,7 @@ En décembre 2026, le site a retiré « (le kg) » des libellés du marché 3027
 
 ## Récupérer beaucoup de pages sans surcharger le site
 
-Comme il faut environ 620 pages par marché pour 11 ans d'historique, on a ajouté une pause entre chaque page et un cache pour éviter de retélécharger les mêmes données. Pendant la collecte, on a quand même eu des coupures de connexion et des pages qui mettaient plus de 30 secondes à répondre. Ces dates sont notées « à relancer » et ne sont jamais enregistrées vides. Il suffit de relancer la collecte, qui reprend là où elle s'était arrêtée. Le script de mise à jour hebdomadaire ne redemande pas automatiquement une semaine qui a échoué entre deux semaines réussies, donc il faut parfois relancer la collecte d'un marché à la main.
+Comme il faut environ 620 pages par marché pour 11 ans d'historique, on a ajouté une pause entre chaque page. Pendant la collecte, on a quand même eu des coupures de connexion et des pages qui mettaient plus de 30 secondes à répondre. Le script réessaie alors 3 fois, en attendant 30 secondes entre chaque essai. Si la page ne vient toujours pas, il n'enregistre rien pour cette date et la signale à la fin dans la liste des problèmes. Comme il enregistre les prix toutes les 50 pages, il suffit de le relancer : il repart du fichier déjà commencé et ne redemande que les dates manquantes. Le script de mise à jour hebdomadaire, lui, ne redemande pas automatiquement une semaine qui a échoué entre deux semaines réussies, donc il faut parfois relancer la collecte d'un marché à la main.
 
 ## Ce que nos résultats ne disent pas
 
