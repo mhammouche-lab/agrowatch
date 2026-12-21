@@ -82,7 +82,7 @@ liste des dates  →  requête POST (marché + date)  →  page HTML  →  Beaut
 6. **Dashboard** ([dashboard/app.py](dashboard/app.py)) et **API** ([api/main.py](api/main.py)) : les résultats, produit par produit.
 7. **Mise à jour chaque semaine** ([update_weekly.py](update_weekly.py)) : ajoute seulement les nouvelles semaines.
 
-Le détail est dans [docs/processus_scraping.md](docs/processus_scraping.md).
+Le site lui-même est présenté dans [docs/presentation_site.md](docs/presentation_site.md), et le détail de la collecte dans [docs/processus_scraping.md](docs/processus_scraping.md).
 
 ## Le tableau des données (JSON)
 
@@ -113,7 +113,7 @@ Les données sont rendues en **JSON**. Une ligne = le prix d'un produit, sur un 
 
 `null` = le site ne donne pas l'information. On ne met jamais 0 à la place.
 
-Le fichier complet (`agrowatch.json`, 1 377 973 prix) se crée avec `python -m scripts.export_json data/raw/*.csv`, à partir des CSV bruts des [Releases](https://github.com/mhammouche-lab/agrowatch/releases) du dépôt. Les données ne sont pas dans le code.
+**Le fichier complet se télécharge ici : [agrowatch.zip](https://github.com/mhammouche-lab/agrowatch/releases/download/donnees-2026-11-29/agrowatch.zip)** (42 Mo ; `agrowatch.json`, 852 Mo et 1 377 973 prix une fois décompressé). Il se recrée avec `python -m scripts.export_json data/raw/*.csv`, à partir des CSV bruts de la même [Release](https://github.com/mhammouche-lab/agrowatch/releases/tag/donnees-2026-11-29). Les données ne sont pas dans le code.
 
 ## Limites
 
@@ -126,7 +126,7 @@ Le fichier complet (`agrowatch.json`, 1 377 973 prix) se crée avec `python -m s
 - **2020 est incomplète** (pas de relevés de mars à septembre, Covid) et les magasins bio ne sont suivis que depuis mars 2022.
 - **La vente directe n'est pas étudiée :** nous n'avons pas eu l'accord de l'INRAE pour utiliser les données Pricco.
 
-Les sources et leurs conditions de réutilisation sont dans [docs/sources.md](docs/sources.md), le respect du site (robots.txt, mentions légales) dans [docs/conformite.md](docs/conformite.md).
+Les problèmes rencontrés et leurs solutions sont détaillés dans [docs/limites.md](docs/limites.md). Les sources et leurs conditions de réutilisation sont dans [docs/sources.md](docs/sources.md), le respect du site (robots.txt, mentions légales) dans [docs/conformite.md](docs/conformite.md).
 
 ## Lancer le projet
 
