@@ -11,7 +11,7 @@ Une ligne = le prix d'un produit, sur un marché, à une date.
 | `variety` | str ou null | Variété | Golden |
 | `category` | str | Catégorie : fruits_vegetables, meat, fish, dairy_eggs ou flowers | fruits_vegetables |
 | `date` | str (AAAA-MM-JJ) | Début de la semaine, jour du marché, ou 1er du mois pour un prix mensuel | 2026-11-23 |
-| `price` | float | Prix moyen en euros, pour l'unité indiquée | 2.47 |
+| `price` | float ou null | Prix moyen en euros, pour l'unité indiquée | 2.47 |
 | `price_change` | float ou null | Variation depuis le relevé précédent, en euros | 0.06 |
 | `price_min` | float ou null | Prix le plus bas | 1.69 |
 | `price_max` | float ou null | Prix le plus haut | 2.99 |

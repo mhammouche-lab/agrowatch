@@ -1,15 +1,24 @@
 # AgroWatch : de la ferme au rayon
 
 Projet de web scraping et d'analyse de données, M1 Data & IA, Eugenia School.
-On scrape les prix des **produits frais** sur le site du RNM (FranceAgriMer) : fruits, légumes, viande, poisson, produits laitiers et œufs, fleurs. On veut répondre à une question :
-**de combien augmente le prix entre le marché de gros et le rayon, quand faut-il acheter, et où trouver les rappels officiels ?**
 
-Source principale : FranceAgriMer - RNM (rnm.franceagrimer.fr), réutilisation autorisée avec mention de la source.
-Rappels de produits : API publique RappelConso.
+Nous avons récupéré **onze ans de prix des produits frais** sur le site du RNM (Réseau des nouvelles des marchés, FranceAgriMer) : fruits, légumes, viande, poisson, produits laitiers et œufs, fleurs. Le projet répond à trois questions :
 
-## Le projet en bref (mis à jour le 20 décembre 2026)
+1. **De combien le prix augmente-t-il entre le marché de gros et le rayon du supermarché ?**
+2. **Quand faut-il acheter ?** (saisons, évolution sur 10 ans, bio ou non)
+3. **Où trouver les rappels officiels de produits ?**
 
-**Ce qu'on récupère :** 40 marchés du RNM, seulement en **détail** (prix en magasin) et chez les **grossistes** (prix de gros). Un marché = une page de prix du site, avec son numéro.
+Sources : FranceAgriMer - RNM (rnm.franceagrimer.fr), réutilisation autorisée avec mention de la source ; RappelConso, DGCCRF (Licence Ouverte 2.0).
+
+## Les données en bref
+
+| | |
+|---|---|
+| Prix récupérés | **1 377 973** |
+| Période | janvier 2015 → décembre 2026 (depuis mars 2022 pour les magasins bio) |
+| Marchés | **40** : 9 en magasin (grandes surfaces et magasins bio), 31 chez les grossistes |
+| Produits différents | 398 |
+| Rappels de produits | 526 rappels de fruits et légumes, d'avril 2021 à novembre 2026 |
 
 | Produits | Grandes surfaces | Magasins bio | Grossistes |
 |---|---|---|---|
@@ -19,39 +28,63 @@ Rappels de produits : API publique RappelConso.
 | Produits laitiers et œufs | 2504 | 3028 | 155, 1458, 3017 |
 | Fleurs | - | - | Rungis 122 |
 
-**Comment :** pour chaque marché et chaque date, on envoie le formulaire du site (requête POST), on lit le tableau avec BeautifulSoup, on nettoie avec pandas, puis on range tout dans une base SQLite. Le dashboard Streamlit affiche les résultats.
+Un marché = une page de prix du site, avec son numéro. Nous avons gardé le **détail** (prix en magasin) et les **grossistes** (prix de gros), et laissé la production, l'expédition et l'import. Une date par semaine (une par mois pour 155 et 3017).
 
-**Période :** une date par semaine (une par mois pour 155 et 3017), depuis 2015 ou depuis la première date disponible (mars 2022 pour les magasins bio).
+## Ce que nous avons trouvé
 
-**Marchés qu'on ne prend pas :** production, expédition et import, car on s'intéresse au prix payé par le client et au prix de gros. On laisse aussi Berlin et Munich (hors France), le gibier 165 (arrêté en 2018), Bordeaux bio 72 (arrêté en 2024) et le porc quotidien 154 (on garde le 168, par semaine).
+**Gros → rayon : un produit coûte en médiane 1,5 fois plus cher en rayon qu'au marché de gros de Rungis**
+(39 produits comparés en 2025, à la même semaine, prix de gros convertis en TTC). L'écart est presque nul pour le poulet (× 1,06), mais le prix double pour la pomme de terre (× 2,0) et fait plus que doubler pour l'oignon (× 2,3), le porc (× 2,5) ou le saumon (× 2,8). Seul le kiwi ressort moins cher en rayon (× 0,9). Cet écart n'est pas la marge du magasin : il comprend le transport, les pertes et les salaires.
+→ [notebook](analyses/4_gros_vs_rayon.ipynb), page « Gros ou supermarché ? » du dashboard
 
-## Où trouver quoi
+Exemple pour la framboise de France, semaine par semaine :
 
-| Je cherche... | C'est ici |
-|---|---|
-| Le site qu'on scrape | [Page des fruits du RNM](https://rnm.franceagrimer.fr/prix?M2503:MARCHE) |
-| Le code du scraping | [common/scraper_rnm.py](common/scraper_rnm.py) |
-| Le code du nettoyage | [common/nettoyage.py](common/nettoyage.py) |
-| Le tableau des données | [Plus bas sur cette page](#le-tableau-des-données) |
-| Les données | [Releases](https://github.com/mhammouche-lab/agrowatch/releases), pas dans le code |
-| La création du JSON | [scripts/export_json.py](scripts/export_json.py) |
-| La base de données SQLite | [common/base.py](common/base.py) |
-| La collecte, marché par marché | [scripts/collecter.py](scripts/collecter.py) |
-| La vérification des données | [scripts/verifier.py](scripts/verifier.py) |
-| L'analyse des fruits | [Notebook](analyses/1_saisonnalite_fruits.ipynb) et [graphique](figures/heatmap_mois_fruits.png) |
-| L'analyse des légumes | [Notebook](analyses/2_evolution_volatilite.ipynb) |
-| L'analyse du bio | [Notebook](analyses/3_bio.ipynb) |
-| La comparaison Rungis et magasins | [Notebook](analyses/4_gros_vs_rayon.ipynb) |
-| Le dashboard | [dashboard/app.py](dashboard/app.py) : `python -m common.base`, puis `streamlit run dashboard/app.py` |
-| Les tests | [tests/](tests) |
-| Qui a fait quoi | [Plus bas sur cette page](#qui-fait-quoi) |
-| La présentation du site | [docs/presentation_site.md](docs/presentation_site.md) |
-| Les limites rencontrées | [docs/limites.md](docs/limites.md) et [pièges connus du site](#pièges-connus-du-site-rnm) |
-| Le plan du rendu PDF | [docs/plan_pdf.md](docs/plan_pdf.md) |
+![Écart entre prix de gros et prix en rayon](figures/ecart_gros_detail.png)
 
-Le travail en cours reste sur la branche de chaque personne, puis rejoint `main` quand il est prêt.
+**Saisons des fruits : acheter au bon mois coûte jusqu'à 17 % de moins que la moyenne de l'année.**
+La fraise coûte 17 % de moins que sa moyenne en mai, et 27 % de plus en mars. Les agrumes et la pomme sont les moins chers en janvier, les fruits d'été (abricot, pêche, nectarine) en juillet-août, après des débuts de saison chers en mai. La banane, importée toute l'année, ne varie presque pas.
+→ [notebook](analyses/1_saisonnalite_fruits.ipynb)
 
-## Le tableau des données
+![Prix des fruits mois par mois](figures/heatmap_mois_fruits.png)
+
+**Légumes : environ +34 % en 10 ans en supermarché, avec un saut en 2023.**
+La pomme de terre a le plus augmenté (+63 %, de 0,89 à 1,45 €/kg). La courgette est la seule en baisse, et la plus instable : son prix s'écarte en moyenne de 26 % de sa moyenne au cours d'une même année.
+→ [notebook](analyses/2_evolution_volatilite.ipynb)
+
+![Évolution du prix des légumes sur 10 ans](figures/evolution_10ans.png)
+
+**Bio : environ +50 % en grande surface, mais pas plus cher en magasin bio.**
+À produit, variété, origine et semaine identiques, le bio coûte en médiane 50 % de plus que le conventionnel (le lait seulement +19 %). Pour un produit bio, le magasin spécialisé est au même prix que la grande surface (−3 % en médiane), et souvent moins cher pour les fruits et légumes.
+→ [notebook](analyses/3_bio.ipynb)
+
+![Surcoût du bio](figures/bio_vs_conventionnel.png)
+
+**France ou import : à Rungis, le produit importé est souvent moins cher**, par exemple 1,58 €/kg de moins pour la fraise et 4,01 €/kg de moins pour la framboise (médianes, même jour et même produit).
+→ [notebook](analyses/4_gros_vs_rayon.ipynb)
+
+**Rappels : 42 % des rappels de fruits et légumes sont dus aux pesticides.**
+Le nombre de rappels a augmenté de 79 % entre 2022 (75) et 2025 (134). Sur toute la période, cela fait environ 1,8 rappel par semaine. Les agrumes sont rappelés presque toujours pour des pesticides (27 sur 29), les salades et herbes surtout pour des bactéries.
+→ [notebook](analyses/5_rappels_vente_directe.ipynb), page « Les rappels » du dashboard
+
+![Motifs des rappels](figures/rappels_motifs.png)
+
+## Comment nous avons fait
+
+```
+liste des dates  →  requête POST (marché + date)  →  page HTML  →  BeautifulSoup
+      →  CSV brut  →  nettoyage  →  CSV propre  →  base SQLite  →  analyses, dashboard, JSON
+```
+
+1. **Collecte** ([scripts/collecter.py](scripts/collecter.py)) : le site n'a pas d'API. Pour chaque marché, le programme demande la liste des dates publiées, en garde une par semaine, envoie le formulaire du site (requête POST) et lit le tableau des prix avec BeautifulSoup. Une seconde de pause entre deux pages, et arrêt si le site refuse.
+2. **Nettoyage** ([common/nettoyage.py](common/nettoyage.py)) : le site écrit tout dans un seul libellé, par exemple « POIRE Abate Fétel hors Fr. vrac ». Le programme le découpe en produit, variété, origine et conditionnement, puis calcule un prix TTC au kilo pour comparer les marchés.
+3. **Vérification** ([scripts/verifier.py](scripts/verifier.py)) : colonnes, marchés, dates, doublons, prix nuls ou négatifs.
+4. **Base de données** ([common/base.py](common/base.py)) : tous les fichiers dans une base SQLite.
+5. **Export JSON** ([scripts/export_json.py](scripts/export_json.py)) : toutes les données dans un seul fichier, avec les noms en anglais (voir le tableau plus bas).
+6. **Dashboard** ([dashboard/app.py](dashboard/app.py)) et **API** ([api/main.py](api/main.py)) : les résultats, produit par produit.
+7. **Mise à jour chaque semaine** ([update_weekly.py](update_weekly.py)) : ajoute seulement les nouvelles semaines.
+
+Le détail est dans [docs/processus_scraping.md](docs/processus_scraping.md).
+
+## Le tableau des données (JSON)
 
 Les données sont rendues en **JSON**. Une ligne = le prix d'un produit, sur un marché, à une date :
 
@@ -62,7 +95,7 @@ Les données sont rendues en **JSON**. Une ligne = le prix d'un produit, sur un 
 | `variety` | str ou null | Variété | Golden |
 | `category` | str | Catégorie : fruits_vegetables, meat, fish, dairy_eggs ou flowers | fruits_vegetables |
 | `date` | str (AAAA-MM-JJ) | Début de la semaine, jour du marché, ou 1er du mois pour un prix mensuel | 2026-11-23 |
-| `price` | float | Prix moyen en euros, pour l'unité indiquée | 2.47 |
+| `price` | float ou null | Prix moyen en euros, pour l'unité indiquée | 2.47 |
 | `price_change` | float ou null | Variation depuis le relevé précédent, en euros | 0.06 |
 | `price_min` | float ou null | Prix le plus bas | 1.69 |
 | `price_max` | float ou null | Prix le plus haut | 2.99 |
@@ -80,215 +113,52 @@ Les données sont rendues en **JSON**. Une ligne = le prix d'un produit, sur un 
 
 `null` = le site ne donne pas l'information. On ne met jamais 0 à la place.
 
-Pour créer le JSON à partir d'un CSV brut : `python -m scripts.export_json data/raw/gms_fruits_brut.csv`
+Le fichier complet (`agrowatch.json`, 1 377 973 prix) se crée avec `python -m scripts.export_json data/raw/*.csv`, à partir des CSV bruts des [Releases](https://github.com/mhammouche-lab/agrowatch/releases) du dépôt. Les données ne sont pas dans le code.
 
----
+## Limites
 
-## Démarrer (tout le monde, le premier jour)
+- **Le site change la date sans prévenir :** si aucune page n'existe à la date demandée, il renvoie une autre semaine. Nous gardons toujours la date **écrite sur la page** et retirons les doublons.
+- **Les prix ne sont pas tous comparables :** les grossistes sont en HT et les magasins en TTC, les œufs de gros sont vendus par 100 et les fleurs par 10 tiges. Seul le prix TTC au kilo (`price_per_kg`) permet de comparer, et il n'existe que pour les prix au kilo.
+- **Ce sont des prix moyens** relevés par le RNM : pour toute la France en magasin, et par marché de gros chez les grossistes. Ce ne sont pas les prix d'un magasin précis.
+- **L'écart gros → rayon n'est pas la marge du magasin** (transport, pertes, salaires).
+- **Le bio se compare à variété égale :** sinon on compare des tomates cerises bio à des tomates rondes conventionnelles (surcoût de +125 % au lieu de +76 %).
+- **Le site a changé certains libellés :** il a retiré « (le kg) » des libellés du marché 3027. Pour ajouter de nouvelles données bio aux anciennes, il faut enlever « (le kg) » des anciens libellés, sinon on crée des doublons.
+- **2020 est incomplète** (pas de relevés de mars à septembre, Covid) et les magasins bio ne sont suivis que depuis mars 2022.
+- **La vente directe n'est pas étudiée :** nous n'avons pas eu l'accord de l'INRAE pour utiliser les données Pricco.
+
+Les sources et leurs conditions de réutilisation sont dans [docs/sources.md](docs/sources.md), le respect du site (robots.txt, mentions légales) dans [docs/conformite.md](docs/conformite.md).
+
+## Lancer le projet
 
 ```bash
-git clone <adresse du dépôt>
-cd agrowatch
 pip install -r requirements.txt
-python -m tests.test_commun      # doit afficher "Tous les tests passent."
+python -m tests.test_commun                     # doit afficher « Tous les tests passent. »
 ```
 
-Puis chacun crée sa branche : `git checkout -b personne-1` (ou 2, 3, 4, 5).
-
-## Ce qui est déjà prêt (le socle commun)
-
-| Fichier | À quoi ça sert |
-|---|---|
-| `common/scraper_rnm.py` | La fonction de scraping que tout le monde utilise. On change seulement le code du marché. |
-| `common/nettoyage.py` | Le découpage des libellés et le calcul du prix TTC au kg, identiques pour tous. |
-| `common/schema.md` | Le format des données : les colonnes, dans l'ordre, avec leurs règles. |
-| `common/style.py` | Les couleurs et le style des graphiques, et la mention obligatoire de la source. |
-| `data/fake.csv` | 10 vraies lignes au bon format, pour commencer les analyses et le dashboard sans attendre. |
-| `tests/` | Deux vraies pages du RNM enregistrées et des tests qui vérifient que tout marche. |
-
-Vérifications faites le 25/11/2026 : le robots.txt du RNM n'interdit que `/catalogue?`, les pages `/prix` sont autorisées, et les mentions légales autorisent la réutilisation avec citation de la source.
-
-### Exemple : récupérer ses données
+Les données sont dans les [Releases](https://github.com/mhammouche-lab/agrowatch/releases) : mettre les CSV propres dans `data/clean/` et les CSV bruts dans `data/raw/`. Pour les recollecter soi-même :
 
 ```bash
-python -m scripts.collecter gms_legumes --test   # 3 dates seulement, pour vérifier
-python -m scripts.collecter gms_legumes          # tout l'historique -> data/raw/gms_legumes_brut.csv et data/clean/gms_legumes.csv
-python -m scripts.verifier gms_legumes           # doit finir par « TOUT EST BON »
+python -m scripts.collecter gms_fruits --test   # 3 dates seulement, pour vérifier
+python -m scripts.collecter gms_fruits          # tout l'historique (la liste des noms est en haut du fichier)
+python -m scripts.verifier gms_fruits           # doit finir par « TOUT EST BON »
 ```
 
-La liste des noms de fichiers et de leurs marchés est dans `FICHIERS`, en haut de `scripts/collecter.py`.
-
-Avant de lancer l'historique complet, testez avec `--test`, et donnez votre adresse de contact au scraper (elle n'est pas écrite dans le code), dans le terminal, avant de lancer le script :
+Puis :
 
 ```bash
-export AGROWATCH_CONTACT="votre.adresse@ecole.fr"     # Mac / Linux
-$env:AGROWATCH_CONTACT = "votre.adresse@ecole.fr"     # Windows (PowerShell)
+python -m common.base                           # crée la base data/agrowatch.db
+streamlit run dashboard/app.py                  # le dashboard
+uvicorn api.main:app --reload                   # l'API
+python -m scripts.export_json data/raw/*.csv    # le JSON final
+python -m unittest discover -s tests -t .       # tous les tests
 ```
 
-À refaire à chaque nouveau terminal.
+## L'équipe
 
----
-
-## Qui fait quoi
-
-### Personne 1 : fruits et viande en grande surface
-**Source :** RNM, Fruits France DETAIL GMS, marché **2503** (rnm.franceagrimer.fr/prix?M2503:MARCHE), € TTC/kg, chaque semaine depuis 2015. **En plus :** viande en grande surface **2501** ; grossistes œufs **1458**, fleurs **122**, produits laitiers **155** et **3017**.
-
-**Ce qu'elle fait :**
-- Scrape l'historique des fruits en supermarché et le nettoie
-- Trouve les mois les moins chers pour chaque fruit
-- Construit la page « Prix » des fruits dans le dashboard
-- Crée la base SQLite commune à partir des fichiers propres de chacun
-- Scrape les 5 marchés en plus
-- Réunit les données de tout le monde dans un seul JSON
-
-**Ce qu'elle livre :**
-- `data/clean/gms_fruits.csv`, `gms_viande.csv` et `grossistes_oeufs_laitiers_fleurs.csv`
-- `analyses/1_saisonnalite_fruits.ipynb` + `figures/heatmap_mois_fruits.png`
-- `dashboard/page_prix_fruits.py`
-- `data/agrowatch.db` et le script `common/base.py` qui la crée
-- Le JSON final (`scripts/export_json.py`) et `docs/tableau_donnees.md`
-
-**Créer la base commune** (après avoir mis les CSV propres dans `data/clean/`) : `python -m common.base`. Détails dans `common/schema.md`, partie 5.
-
-### Personne 2 : légumes en grande surface, viande et poisson de gros
-**Source :** RNM, Légumes France DETAIL GMS, marché **2502** (rnm.franceagrimer.fr/prix?M2502:MARCHE), € TTC/kg, chaque semaine depuis 2015. **En plus :** grossistes de Rungis, viande (**153, 156, 157, 158, 159, 162, 168**) et poisson (**121, 502, 503, 504, 505**).
-
-**Ce qu'elle fait :**
-- Scrape l'historique des légumes en supermarché et le nettoie
-- Analyse l'évolution des prix sur 10 ans et les produits les plus volatils
-- Construit la page « Prix » des légumes dans le dashboard
-- Met en place la mise à jour automatique chaque semaine
-- Scrape les 12 marchés en plus et les ajoute à la mise à jour
-- Adapte le nettoyage aux nouveaux produits : unités, TVA des fleurs, dates mensuelles (**fait**)
-
-**Ce qu'elle livre :**
-- `data/clean/gms_legumes.csv`, `rungis_viande.csv` et `rungis_poisson.csv`
-- `analyses/2_evolution_volatilite.ipynb` + `figures/evolution_10ans.png`, `figures/volatilite.png`
-- `dashboard/page_prix_legumes.py`
-- `update_weekly.py`
-
-### Personne 3 : le bio
-**Sources :** RNM, magasins spécialisés bio, fruits marché **3026** (rnm.franceagrimer.fr/prix?M3026:MARCHE) et légumes marché **3027** (rnm.franceagrimer.fr/prix?M3027:MARCHE), depuis mars 2022 ; plus les lignes « biologique » des fichiers GMS des personnes 1 et 2. **En plus :** magasins bio, lait et œufs **3028** et viande **3029** ; lait et œufs en grande surface **2504**.
-
-**Ce qu'elle fait :**
-- Scrape les prix des magasins bio et les nettoie
-- Scrape les 3 marchés en plus, et livre `data/clean/gms_lait_oeufs.csv` pour le 2504
-- Compare le bio et le conventionnel, puis les magasins bio et les supermarchés
-- Crée les filtres bio et origine du dashboard
-- Tient à jour ce README et la liste des sources
-
-**Ce qu'elle livre :**
-- `data/clean/bio_magasins.csv` (3026, 3027, 3028, 3029 : 20 251 prix, 240 semaines par marché, mars 2022 à novembre 2026) et `data/clean/gms_lait_oeufs.csv` (2504 : 2 994 prix, 2015 à novembre 2026), avec `python -m scripts.collecter bio_magasins` et `python -m scripts.collecter gms_lait_oeufs`
-- `analyses/3_bio.ipynb` + `figures/bio_vs_conventionnel.png`, `figures/magasin_bio_vs_gms.png`, `figures/surcout_bio_evolution.png`
-- `dashboard/filtres.py`
-- `README.md` et `docs/sources.md`
-
-**Utiliser les filtres bio et origine dans une page du dashboard :**
-```python
-from dashboard.filtres import afficher_filtres
-df_filtre = afficher_filtres(df, cle="fruits")   # filtres dans la barre latérale, renvoie le DataFrame filtré
-```
-Par défaut le filtre bio est sur « Conventionnel », pour ne pas mélanger bio et conventionnel dans les prix moyens. Une page peut changer ça avec `bio_defaut="Tous"` ou `bio_defaut="Bio"`.
-
-### Personne 4 : le prix de gros
-**Source :** RNM, MIN de Rungis, marché **123** (rnm.franceagrimer.fr/prix?M0123:MARCHE), € HT/kg, une date par semaine depuis 2015. **En plus :** les grossistes de fruits et légumes des autres villes, Lyon **95** et **97**, Lille **108**, Avignon **30**, Bordeaux **71**, Marseille **52**, Nantes **110**, Nice **31**, Strasbourg **27**, Toulouse **66**, et bio **3002, 201, 513, 26**. Conformité : robots.txt (rnm.franceagrimer.fr/robots.txt) et mentions légales (rnm.franceagrimer.fr/rnm/infolegal.shtml).
-
-**Ce qu'elle fait :**
-- Adapte son script à toutes les villes (les jours de marché changent selon les villes)
-- Scrape les prix des grossistes ; `nettoyer()` les convertit automatiquement en TTC
-- Calcule l'écart entre prix de gros et prix en rayon, et compare France et import
-- Construit la page « Mon panier » du dashboard
-- Garde les preuves de conformité (captures datées) et obtient l'accord du prof
-
-**Ce qu'elle livre :**
-- `data/clean/rungis.csv` et `grossistes_fruits_legumes.csv`
-- `analyses/4_gros_vs_rayon.ipynb` + `figures/ecart_gros_detail.png`, `figures/france_vs_import.png`
-- `dashboard/page_panier.py`
-- `docs/conformite.md` (captures du robots.txt et des mentions légales, réponse du prof)
-
-### Personne 5 : dashboard, rappels et poisson en grande surface
-**Sources :** RappelConso, export CSV officiel sur data.gouv.fr (jeu « RappelConso V2 – Rappels de produits »), filtré sur l'alimentation ; Pricco de l'INRAE (pricco.sk8.inrae.fr, 2021-2024), seulement si l'INRAE donne son accord. **En plus :** RNM, poisson en grande surface **2500**.
-
-**Ce qu'elle fait :**
-- Importe les rappels alimentaires et, si c'est autorisé, les prix de vente directe
-- Analyse les types et motifs de rappels, et compare vente directe et supermarché
-- Construit la page « Rappels » et assemble toutes les pages du dashboard
-- Scrape le poisson en grande surface
-- Ajoute au dashboard une page pour les nouveaux produits et un filtre par ville pour les grossistes
-- Prépare les slides et la démonstration
-
-**Ce qu'elle livre :**
-- `data/clean/rappels.csv` (+ `data/clean/pricco.csv` si autorisé) et `data/clean/gms_poisson.csv`
-- `analyses/5_rappels_vente_directe.ipynb` + `figures/rappels_motifs.png`
-- `dashboard/page_rappels.py` et `dashboard/app.py` (qui assemble toutes les pages)
-- Les slides de la présentation
-
----
-
-## Calendrier de travail sur un mois
-
-Le [planning détaillé en PDF](docs/AgroWatch_Calendriers_de_travail.pdf) présente le calendrier principal et les cinq calendriers individuels. Les échéances ci-dessous sont comptées à partir du démarrage du projet. Ce calendrier date du début du projet : pour la date de fin et les tâches ajoutées depuis, voir « Qui fait quoi ».
-
-| Étape | Période prévue |
+| | Partie |
 |---|---|
-| Socle et architecture | Semaine 1 |
-| Scraping des historiques | Semaines 1 et 2 |
-| Nettoyage et normalisation | Mi-semaine 1 à fin de semaine 2 |
-| Base de données SQLite | Début de semaine 1 à fin de semaine 2 |
-| Analyses statistiques | Début de semaine 2 à fin de semaine 3 |
-| Dashboard | Début de semaine 1 à début de semaine 4 |
-| Automatisation | Mi-semaine 2 à première moitié de semaine 4 |
-| Tests d’intégration | Début de semaine 3 à fin de semaine 4 |
-| Présentation et soutenance | Semaine 4 |
-
-| Échéance | Livrable attendu |
-|---|---|
-| Fin de semaine 1 | Scrapers testés, échantillons propres, schéma SQLite et première démo de la collecte RNM jusqu’à un graphique du dashboard |
-| Fin de semaine 2 | Historiques normalisés, couverture vérifiée et périmètre des analyses fixé |
-| Fin de semaine 3 | Analyses, graphiques et pages intégrés dans une version démontrable, avec un premier essai réussi de la mise à jour |
-| Fin de semaine 4 | Automatisation stabilisée, tests rejoués, corrections et soutenance |
-
-Une démonstration collective en fin de chaque semaine permet de repérer rapidement les incompatibilités entre les contributions.
-
-### Échéances et livrables par personne
-
-Tous les livrables du tableau sont attendus en fin de semaine. Les responsabilités et les noms de fichiers sont détaillés dans la section « Qui fait quoi ».
-
-| Responsable | Semaine 1 | Semaine 2 | Semaine 3 | Semaine 4 |
-|---|---|---|---|---|
-| Personne 1 · Fruits et SQLite | Échantillon fruits, schéma SQLite et première version de `common/base.py` | `gms_fruits.csv` et import des fichiers propres disponibles | Notebook de saisonnalité, carte thermique et page Prix fruits intégrée | Script de création vérifié, base reproductible et résultats prêts pour la soutenance |
-| Personne 2 · Légumes et automatisation | Échantillon légumes normalisé | `gms_legumes.csv` et première version de `update_weekly.py` | Notebook et graphiques d’évolution et de volatilité, page Prix légumes intégrée et première mise à jour réussie | Script hebdomadaire vérifié et procédure de relance documentée |
-| Personne 3 · Bio, filtres et sources | Échantillon bio et règles de filtrage convenues avec la personne 5 | `bio_magasins.csv` et périmètre des comparaisons bio et GMS fixé | Notebook bio, deux graphiques et `dashboard/filtres.py` intégré | Filtres validés, README et `docs/sources.md` à jour |
-| Personne 4 · Rungis, panier et conformité | Échantillon Rungis, test de rapprochement gros–rayon sur deux ou trois produits et preuves de conformité datées | `rungis.csv` et méthode de comparaison documentée | Notebook gros–rayon, graphiques sur les écarts et les origines, page Mon panier intégrée | Calculs du panier vérifiés et `docs/conformite.md` finalisé |
-| Personne 5 · Rappels, assemblage et démo | Dashboard initial et échantillon RappelConso | `rappels.csv` et `pricco.csv` si l’INRAE autorise son usage | Notebook, page Rappels et dashboard complet démontrable | Dashboard stabilisé, slides et scénario de démo préparés avec le groupe |
-
----
-
-## Règles pour travailler ensemble
-
-- **Pour la collecte :** on utilise le script commun (`scripts/collecter.py`), sans enlever la pause de 1 seconde (elle était de 3 secondes pour les premières collectes). Si le site refuse (403 ou 429), on arrête.
-- **Les noms de fichiers** de « Qui fait quoi » sont à respecter : la base et la mise à jour cherchent ces noms dans `data/clean/`. Le CSV brut porte le même nom avec `_brut`, dans `data/raw/`.
-- **On récupère `main` avant de commencer**, et on ouvre une PR dès que son code est prêt.
-- **Chacun ne modifie que ses propres fichiers.** Les fichiers de `common/` ne changent qu'après accord du groupe.
-- **Le format des données ne change pas** sans prévenir tout le monde (voir `common/schema.md`).
-- **Un libellé mal découpé ?** On corrige dans `common/nettoyage.py`, puis on relance `python -m tests.test_commun`.
-- **Chaque graphique** utilise `common/style.py` et affiche la source.
-- **Les données ne vont pas dans le code** (voir `.gitignore`) : on les partage dans une release GitHub (onglet *Releases* du dépôt, ex. `donnees-2026-11-29`), avec la date dans le nom du fichier.
-- **Une branche par personne**, et on fusionne dans `main` ensemble, pendant les jours en classe.
-- **Binômes :** personnes 1 + 2 (grande surface), personnes 3 + 4 (bio et gros). La personne 5 assemble le dashboard.
-
-## Pièges connus du site RNM
-
-- Les œufs de gros (1458) sont en prix pour 100 pièces et les fleurs (122) en prix pour 10 tiges : toujours regarder la colonne `unite`.
-- Les marchés 155 et 3017 sont mensuels : `date_debut` est le 1er du mois.
-- Si on demande une date trop ancienne ou un dimanche, le site renvoie une autre date sans prévenir. Le scraper garde toujours la date **affichée** et supprime les doublons.
-- Les prix de gros (Rungis) sont **HT**, ceux du détail sont **TTC**. On compare toujours `prix_ttc_kg`.
-- Les prix « à la pièce », « la botte » ou « la barquette » n'ont pas de `prix_ttc_kg` : on ne les compare pas aux prix au kg.
-- L'écart entre prix de gros et prix en rayon n'est pas la marge du magasin (transport, pertes, salaires).
-- Dans les magasins spécialisés bio (marchés 3026, 3027, 3028 et 3029), tous les produits sont bio, même si le libellé ne dit pas « biologique ». `scripts/collecter.py` met `bio = True` pour ces lignes.
-- Les séries magasins bio commencent en mars 2022 : toutes les comparaisons bio partent de là.
-- Pour comparer bio et conventionnel, il faut la même variété : sinon on compare des tomates cerises bio à des tomates rondes conventionnelles (+125 % au lieu de +76 %). Le notebook 3 et `api/equipe.py` comparent à même type de variété.
-- Le site a retiré « (le kg) » des libellés du marché 3027 : si on ajoute de nouvelles données bio aux anciennes, enlever « (le kg) » des anciens libellés pour éviter les doublons.
-
-La liste complète des sources et leurs conditions de réutilisation est dans `docs/sources.md`.
+| Personne 1 | Fruits et viande en grande surface, saisonnalité des fruits, base SQLite, nettoyage et export JSON |
+| Personne 2 | Légumes en grande surface, viande et poisson de Rungis, évolution et volatilité, mise à jour chaque semaine |
+| Personne 3 | Le bio (magasins bio, lait et œufs), comparaison bio et conventionnel, filtres du dashboard |
+| Personne 4 | Grossistes de Rungis et des autres villes, écart gros → rayon, France ou import, page « Mon panier », conformité |
+| Personne 5 | Poisson en grande surface, rappels de produits, dashboard et API |
