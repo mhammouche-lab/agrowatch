@@ -33,14 +33,14 @@ Un marché = une page de prix du site, avec son numéro. Nous avons gardé le **
 ## Ce que nous avons trouvé
 
 **Gros → rayon : un produit coûte en médiane 1,5 fois plus cher en rayon qu'au marché de gros de Rungis**
-(33 produits comparés en 2025, à la même semaine, prix de gros convertis en TTC). L'écart va de presque rien pour le poulet (× 1,06) à plus du double pour l'oignon (× 2,3), la pomme de terre (× 2,0) ou le porc (× 2,5). Cet écart n'est pas la marge du magasin : il comprend le transport, les pertes et les salaires.
+(39 produits comparés en 2025, à la même semaine, prix de gros convertis en TTC). L'écart est presque nul pour le poulet (× 1,06), mais le prix double pour la pomme de terre (× 2,0) et fait plus que doubler pour l'oignon (× 2,3), le porc (× 2,5) ou le saumon (× 2,8). Seul le kiwi ressort moins cher en rayon (× 0,9). Cet écart n'est pas la marge du magasin : il comprend le transport, les pertes et les salaires.
 → [notebook](analyses/4_gros_vs_rayon.ipynb), page « Gros ou supermarché ? » du dashboard
 
 Exemple pour la framboise de France, semaine par semaine :
 
 ![Écart entre prix de gros et prix en rayon](figures/ecart_gros_detail.png)
 
-**Saisons des fruits : acheter au bon mois fait économiser jusqu'à 17 %.**
+**Saisons des fruits : acheter au bon mois coûte jusqu'à 17 % de moins que la moyenne de l'année.**
 La fraise coûte 17 % de moins que sa moyenne en mai, et 27 % de plus en mars. Les agrumes et la pomme sont les moins chers en janvier, les fruits d'été (abricot, pêche, nectarine) en juillet-août, après des débuts de saison chers en mai. La banane, importée toute l'année, ne varie presque pas.
 → [notebook](analyses/1_saisonnalite_fruits.ipynb)
 
@@ -62,7 +62,7 @@ La pomme de terre a le plus augmenté (+63 %, de 0,89 à 1,45 €/kg). La courge
 → [notebook](analyses/4_gros_vs_rayon.ipynb)
 
 **Rappels : 42 % des rappels de fruits et légumes sont dus aux pesticides.**
-Le nombre de rappels a augmenté de 79 % entre 2022 (75) et 2025 (134), soit environ 1,8 rappel par semaine. Les agrumes sont rappelés presque toujours pour des pesticides (27 sur 29), les salades et herbes surtout pour des bactéries.
+Le nombre de rappels a augmenté de 79 % entre 2022 (75) et 2025 (134). Sur toute la période, cela fait environ 1,8 rappel par semaine. Les agrumes sont rappelés presque toujours pour des pesticides (27 sur 29), les salades et herbes surtout pour des bactéries.
 → [notebook](analyses/5_rappels_vente_directe.ipynb), page « Les rappels » du dashboard
 
 ![Motifs des rappels](figures/rappels_motifs.png)
@@ -95,7 +95,7 @@ Les données sont rendues en **JSON**. Une ligne = le prix d'un produit, sur un 
 | `variety` | str ou null | Variété | Golden |
 | `category` | str | Catégorie : fruits_vegetables, meat, fish, dairy_eggs ou flowers | fruits_vegetables |
 | `date` | str (AAAA-MM-JJ) | Début de la semaine, jour du marché, ou 1er du mois pour un prix mensuel | 2026-11-23 |
-| `price` | float | Prix moyen en euros, pour l'unité indiquée | 2.47 |
+| `price` | float ou null | Prix moyen en euros, pour l'unité indiquée | 2.47 |
 | `price_change` | float ou null | Variation depuis le relevé précédent, en euros | 0.06 |
 | `price_min` | float ou null | Prix le plus bas | 1.69 |
 | `price_max` | float ou null | Prix le plus haut | 2.99 |
@@ -119,7 +119,7 @@ Le fichier complet (`agrowatch.json`, 1 377 973 prix) se crée avec `python -m s
 
 - **Le site change la date sans prévenir :** si aucune page n'existe à la date demandée, il renvoie une autre semaine. Nous gardons toujours la date **écrite sur la page** et retirons les doublons.
 - **Les prix ne sont pas tous comparables :** les grossistes sont en HT et les magasins en TTC, les œufs de gros sont vendus par 100 et les fleurs par 10 tiges. Seul le prix TTC au kilo (`price_per_kg`) permet de comparer, et il n'existe que pour les prix au kilo.
-- **Ce sont des prix moyens nationaux** relevés par le RNM, pas les prix d'un magasin précis.
+- **Ce sont des prix moyens** relevés par le RNM : pour toute la France en magasin, et par marché de gros chez les grossistes. Ce ne sont pas les prix d'un magasin précis.
 - **L'écart gros → rayon n'est pas la marge du magasin** (transport, pertes, salaires).
 - **Le bio se compare à variété égale :** sinon on compare des tomates cerises bio à des tomates rondes conventionnelles (surcoût de +125 % au lieu de +76 %).
 - **Le site a changé certains libellés :** il a retiré « (le kg) » des libellés du marché 3027. Pour ajouter de nouvelles données bio aux anciennes, il faut enlever « (le kg) » des anciens libellés, sinon on crée des doublons.
