@@ -10,6 +10,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 st.set_page_config(page_title="AgroWatch", layout="wide",
                    page_icon=os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icone.svg"))
 
+from dashboard.preparer_donnees import base_prete, preparer  # noqa: E402
+
+if not base_prete():
+    with st.spinner("Première visite : téléchargement des prix et préparation de la base, "
+                                        "cela peut prendre quelques minutes…"):
+        preparer()
+
 from api import calculs  # noqa: E402
 from common.marches import CATEGORIES, ICONES_CATEGORIES  # noqa: E402
 from dashboard import donnees  # noqa: E402

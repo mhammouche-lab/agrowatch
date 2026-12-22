@@ -513,13 +513,10 @@ def tableau_periode(cotations):
     for jour, marche, ref, prix, _ in cotations:
         ligne = {"Date du relevé": date.fromisoformat(jour), "Marché": marche,
                  "Référence RNM": ref, "Prix TTC / kg": prix}
-        if quantites is not None:
-            ligne["Coût de l’article"] = montant_ligne(quantites[ref], prix)
         lignes.append(ligne)
     st.dataframe(pd.DataFrame(lignes), hide_index=True, width="stretch", height=245,
                  column_config={"Date du relevé": st.column_config.DateColumn(format="DD/MM/YYYY"),
-                                "Prix TTC / kg": st.column_config.NumberColumn(format="%.2f €"),
-                                "Coût de l’article": st.column_config.NumberColumn(format="%.2f €")})
+                                "Prix TTC / kg": st.column_config.NumberColumn(format="%.2f €")})
 
 
 def recherche_periode(mot, historiques, bornes, panier):
