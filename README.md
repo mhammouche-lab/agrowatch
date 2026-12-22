@@ -2,6 +2,17 @@
 
 Projet de web scraping et d'analyse de données, M1 Data & IA, Eugenia School.
 
+| | |
+|---|---|
+| **Toutes les données en JSON** | [agrowatch.zip](https://github.com/mhammouche-lab/agrowatch/releases/download/donnees-2026-11-29/agrowatch.zip) (42 Mo ; 852 Mo et 1 377 973 prix une fois décompressé) |
+| **Un extrait du JSON** | [data/agrowatch_extrait.json](data/agrowatch_extrait.json) (361 prix : jusqu'à 10 par marché, à la dernière date) |
+| **Le script de scraping** | [scripts/collecter.py](scripts/collecter.py) |
+| **Un test simple** | [tests/test_scraping_json.py](tests/test_scraping_json.py) : scrape une page et la convertit en JSON |
+
+Le JSON complet n'est pas dans le code, car GitHub refuse les fichiers de plus de 100 Mo. Il est dans la [Release](https://github.com/mhammouche-lab/agrowatch/releases/tag/donnees-2026-11-29) du dépôt, avec les fichiers CSV de chaque marché.
+
+## Objectif du projet
+
 Nous avons récupéré **onze ans de prix des produits frais** sur le site du RNM (Réseau des nouvelles des marchés, FranceAgriMer) : fruits, légumes, viande, poisson, produits laitiers et œufs, fleurs. Le projet répond à trois questions :
 
 1. **De combien le prix augmente-t-il entre le marché de gros et le rayon du supermarché ?**
@@ -30,7 +41,123 @@ Sources : FranceAgriMer - RNM (rnm.franceagrimer.fr), réutilisation autorisée 
 
 Un marché = une page de prix du site, avec son numéro. Nous avons gardé le **détail** (prix en magasin) et les **grossistes** (prix de gros), et laissé la production, l'expédition et l'import. Une date par semaine (une par mois pour 155 et 3017).
 
-## Ce que nous avons trouvé
+## Comment ça fonctionne
+
+```
+liste des dates  →  requête POST (marché + date)  →  page HTML  →  BeautifulSoup
+      →  CSV brut  →  nettoyage  →  CSV propre  →  base SQLite  →  analyses, dashboard, JSON
+```
+
+1. **Collecte** ([scripts/collecter.py](scripts/collecter.py)) : le site n'a pas d'API. Pour chaque marché, le programme demande la liste des dates publiées, en garde une par semaine, envoie le formulaire du site (requête POST) et lit le tableau des prix avec BeautifulSoup. Une seconde de pause entre deux pages, et arrêt si le site refuse.
+2. **Nettoyage** ([common/nettoyage.py](common/nettoyage.py)) : le site écrit tout dans un seul libellé, par exemple « POIRE Abate Fétel hors Fr. vrac ». Le programme le découpe en produit, variété, origine et conditionnement, puis calcule un prix TTC au kilo pour comparer les marchés.
+3. **Vérification** ([scripts/verifier.py](scripts/verifier.py)) : colonnes, marchés, dates, doublons, prix nuls ou négatifs.
+4. **Base de données** ([common/base.py](common/base.py)) : tous les fichiers dans une base SQLite.
+5. **Export JSON** ([scripts/export_json.py](scripts/export_json.py)) : toutes les données dans un seul fichier, avec les noms en anglais (voir « Échantillons »).
+6. **Dashboard** ([dashboard/app.py](dashboard/app.py)) et **API** ([api/main.py](api/main.py)) : les résultats, produit par produit.
+7. **Mise à jour chaque semaine** ([update_weekly.py](update_weekly.py)) : ajoute seulement les nouvelles semaines.
+
+Le site lui-même est présenté dans [docs/presentation_site.md](docs/presentation_site.md), et le détail de la collecte dans [docs/processus_scraping.md](docs/processus_scraping.md).
+
+### Lancer le projet et le test
+
+```bash
+pip install -r requirements.txt
+python -m tests.test_scraping_json              # scrape une page et l'écrit en JSON : doit finir par « Le test passe. »
+```
+
+Les données sont dans les [Releases](https://github.com/mhammouche-lab/agrowatch/releases) : mettre les CSV propres dans `data/clean/` et les CSV bruts dans `data/raw/`. Pour les recollecter soi-même :
+
+```bash
+python -m scripts.collecter gms_fruits --test   # 3 dates seulement, pour vérifier
+python -m scripts.collecter gms_fruits          # tout l'historique (la liste des noms est en haut du fichier)
+python -m scripts.verifier gms_fruits           # doit finir par « TOUT EST BON »
+```
+
+Puis :
+
+```bash
+python -m common.base                           # crée la base data/agrowatch.db
+streamlit run dashboard/app.py                  # le dashboard
+uvicorn api.main:app --reload                   # l'API
+python -m scripts.export_json data/raw/*.csv    # le JSON final
+python -m unittest discover -s tests -t .       # tous les tests
+```
+
+## Échantillons
+
+### Le site
+
+La page des fruits en grande surface (marché 2503). Chaque ligne du tableau devient un prix dans notre JSON.
+
+![La page du site RNM pour les fruits en grande surface](figures/capture_site_rnm.png)
+
+*Source : FranceAgriMer - RNM, capture du 22 décembre 2026.*
+
+### Le JSON
+
+Un prix tiré de [l'extrait](data/agrowatch_extrait.json) :
+
+```json
+{
+  "product_label": "BANANE Afrique vrac",
+  "product_name": "banane",
+  "variety": null,
+  "category": "fruits_vegetables",
+  "date": "2026-11-23",
+  "price": 1.73,
+  "price_change": -0.11,
+  "price_min": 0.99,
+  "price_max": 1.99,
+  "unit": "kg",
+  "tax": "TTC",
+  "price_per_kg": 1.73,
+  "is_organic": false,
+  "origin": "Import",
+  "origin_detail": "Afrique",
+  "packaging": "vrac",
+  "market_stage": "Détail GMS",
+  "market_name": "Fruits France DETAIL GMS",
+  "market_id": 2503,
+  "source": "FranceAgriMer - RNM"
+}
+```
+
+### Le tableau des données
+
+Les données sont rendues en **JSON**. Une ligne = le prix d'un produit, sur un marché, à une date :
+
+| Nom | Format | Description | Exemple |
+|---|---|---|---|
+| `product_label` | str | Nom complet, comme sur le site | POMME Golden France 136/180g vrac |
+| `product_name` | str | Produit | pomme |
+| `variety` | str ou null | Variété | Golden |
+| `category` | str | Catégorie : fruits_vegetables, meat, fish, dairy_eggs ou flowers | fruits_vegetables |
+| `date` | str (AAAA-MM-JJ) | Début de la semaine, jour du marché, ou 1er du mois pour un prix mensuel | 2026-11-23 |
+| `price` | float ou null | Prix moyen en euros, pour l'unité indiquée | 2.47 |
+| `price_change` | float ou null | Variation depuis le relevé précédent, en euros | 0.06 |
+| `price_min` | float ou null | Prix le plus bas | 1.69 |
+| `price_max` | float ou null | Prix le plus haut | 2.99 |
+| `unit` | str | Unité du prix : kg, pièce, litre... | kg |
+| `tax` | str | Prix TTC (magasins) ou HT (grossistes) | TTC |
+| `price_per_kg` | float ou null | Prix TTC au kilo, calculé par nous pour comparer | 2.47 |
+| `is_organic` | bool | Bio ou pas | false |
+| `origin` | str | France, Import ou inconnue | France |
+| `origin_detail` | str ou null | Pays ou région | France |
+| `packaging` | str ou null | Conditionnement : vrac, sachet, barquette... | vrac |
+| `market_stage` | str | Stade : Détail GMS, Détail magasins bio ou Grossistes | Détail GMS |
+| `market_name` | str | Nom du marché | Fruits France DETAIL GMS |
+| `market_id` | int | Numéro du marché sur le site | 2503 |
+| `source` | str | Source des données | FranceAgriMer - RNM |
+
+`null` = le site ne donne pas l'information. On ne met jamais 0 à la place.
+
+Le fichier complet se recrée avec `python -m scripts.export_json data/raw/*.csv`, à partir des CSV bruts de la Release.
+
+### Le dashboard
+
+![La page d'accueil du dashboard](figures/capture_dashboard.png)
+
+## Résultats et graphiques
 
 **Gros → rayon : un produit coûte en médiane 1,5 fois plus cher en rayon qu'au marché de gros de Rungis**
 (39 produits comparés en 2025, à la même semaine, prix de gros convertis en TTC). L'écart est presque nul pour le poulet (× 1,06), mais le prix double pour la pomme de terre (× 2,0) et fait plus que doubler pour l'oignon (× 2,3), le porc (× 2,5) ou le saumon (× 2,8). Seul le kiwi ressort moins cher en rayon (× 0,9). Cet écart n'est pas la marge du magasin : il comprend le transport, les pertes et les salaires.
@@ -67,54 +194,6 @@ Le nombre de rappels a augmenté de 79 % entre 2022 (75) et 2025 (134). Sur tout
 
 ![Motifs des rappels](figures/rappels_motifs.png)
 
-## Comment nous avons fait
-
-```
-liste des dates  →  requête POST (marché + date)  →  page HTML  →  BeautifulSoup
-      →  CSV brut  →  nettoyage  →  CSV propre  →  base SQLite  →  analyses, dashboard, JSON
-```
-
-1. **Collecte** ([scripts/collecter.py](scripts/collecter.py)) : le site n'a pas d'API. Pour chaque marché, le programme demande la liste des dates publiées, en garde une par semaine, envoie le formulaire du site (requête POST) et lit le tableau des prix avec BeautifulSoup. Une seconde de pause entre deux pages, et arrêt si le site refuse.
-2. **Nettoyage** ([common/nettoyage.py](common/nettoyage.py)) : le site écrit tout dans un seul libellé, par exemple « POIRE Abate Fétel hors Fr. vrac ». Le programme le découpe en produit, variété, origine et conditionnement, puis calcule un prix TTC au kilo pour comparer les marchés.
-3. **Vérification** ([scripts/verifier.py](scripts/verifier.py)) : colonnes, marchés, dates, doublons, prix nuls ou négatifs.
-4. **Base de données** ([common/base.py](common/base.py)) : tous les fichiers dans une base SQLite.
-5. **Export JSON** ([scripts/export_json.py](scripts/export_json.py)) : toutes les données dans un seul fichier, avec les noms en anglais (voir le tableau plus bas).
-6. **Dashboard** ([dashboard/app.py](dashboard/app.py)) et **API** ([api/main.py](api/main.py)) : les résultats, produit par produit.
-7. **Mise à jour chaque semaine** ([update_weekly.py](update_weekly.py)) : ajoute seulement les nouvelles semaines.
-
-Le site lui-même est présenté dans [docs/presentation_site.md](docs/presentation_site.md), et le détail de la collecte dans [docs/processus_scraping.md](docs/processus_scraping.md).
-
-## Le tableau des données (JSON)
-
-Les données sont rendues en **JSON**. Une ligne = le prix d'un produit, sur un marché, à une date :
-
-| Nom | Format | Description | Exemple |
-|---|---|---|---|
-| `product_label` | str | Nom complet, comme sur le site | POMME Golden France 136/180g vrac |
-| `product_name` | str | Produit | pomme |
-| `variety` | str ou null | Variété | Golden |
-| `category` | str | Catégorie : fruits_vegetables, meat, fish, dairy_eggs ou flowers | fruits_vegetables |
-| `date` | str (AAAA-MM-JJ) | Début de la semaine, jour du marché, ou 1er du mois pour un prix mensuel | 2026-11-23 |
-| `price` | float ou null | Prix moyen en euros, pour l'unité indiquée | 2.47 |
-| `price_change` | float ou null | Variation depuis le relevé précédent, en euros | 0.06 |
-| `price_min` | float ou null | Prix le plus bas | 1.69 |
-| `price_max` | float ou null | Prix le plus haut | 2.99 |
-| `unit` | str | Unité du prix : kg, pièce, litre... | kg |
-| `tax` | str | Prix TTC (magasins) ou HT (grossistes) | TTC |
-| `price_per_kg` | float ou null | Prix TTC au kilo, calculé par nous pour comparer | 2.47 |
-| `is_organic` | bool | Bio ou pas | false |
-| `origin` | str | France, Import ou inconnue | France |
-| `origin_detail` | str ou null | Pays ou région | France |
-| `packaging` | str ou null | Conditionnement : vrac, sachet, barquette... | vrac |
-| `market_stage` | str | Stade : Détail GMS, Détail magasins bio ou Grossistes | Détail GMS |
-| `market_name` | str | Nom du marché | Fruits France DETAIL GMS |
-| `market_id` | int | Numéro du marché sur le site | 2503 |
-| `source` | str | Source des données | FranceAgriMer - RNM |
-
-`null` = le site ne donne pas l'information. On ne met jamais 0 à la place.
-
-**Le fichier complet se télécharge ici : [agrowatch.zip](https://github.com/mhammouche-lab/agrowatch/releases/download/donnees-2026-11-29/agrowatch.zip)** (42 Mo ; `agrowatch.json`, 852 Mo et 1 377 973 prix une fois décompressé). Il se recrée avec `python -m scripts.export_json data/raw/*.csv`, à partir des CSV bruts de la même [Release](https://github.com/mhammouche-lab/agrowatch/releases/tag/donnees-2026-11-29). Les données ne sont pas dans le code.
-
 ## Limites
 
 - **Le site change la date sans prévenir :** si aucune page n'existe à la date demandée, il renvoie une autre semaine. Nous gardons toujours la date **écrite sur la page** et retirons les doublons.
@@ -128,31 +207,6 @@ Les données sont rendues en **JSON**. Une ligne = le prix d'un produit, sur un 
 
 Les problèmes rencontrés et leurs solutions sont détaillés dans [docs/limites.md](docs/limites.md). Les sources et leurs conditions de réutilisation sont dans [docs/sources.md](docs/sources.md), le respect du site (robots.txt, mentions légales) dans [docs/conformite.md](docs/conformite.md).
 
-## Lancer le projet
-
-```bash
-pip install -r requirements.txt
-python -m tests.test_commun                     # doit afficher « Tous les tests passent. »
-```
-
-Les données sont dans les [Releases](https://github.com/mhammouche-lab/agrowatch/releases) : mettre les CSV propres dans `data/clean/` et les CSV bruts dans `data/raw/`. Pour les recollecter soi-même :
-
-```bash
-python -m scripts.collecter gms_fruits --test   # 3 dates seulement, pour vérifier
-python -m scripts.collecter gms_fruits          # tout l'historique (la liste des noms est en haut du fichier)
-python -m scripts.verifier gms_fruits           # doit finir par « TOUT EST BON »
-```
-
-Puis :
-
-```bash
-python -m common.base                           # crée la base data/agrowatch.db
-streamlit run dashboard/app.py                  # le dashboard
-uvicorn api.main:app --reload                   # l'API
-python -m scripts.export_json data/raw/*.csv    # le JSON final
-python -m unittest discover -s tests -t .       # tous les tests
-```
-
 ## L'équipe
 
 | | Partie |
@@ -162,3 +216,18 @@ python -m unittest discover -s tests -t .       # tous les tests
 | Personne 3 | Le bio (magasins bio, lait et œufs), comparaison bio et conventionnel, filtres du dashboard |
 | Personne 4 | Grossistes de Rungis et des autres villes, écart gros → rayon, France ou import, page « Mon panier », conformité |
 | Personne 5 | Poisson en grande surface, rappels de produits, dashboard et API |
+
+## Calendrier de travail
+
+| Étape | Période prévue |
+|---|---|
+| Socle et architecture | Semaine 1 |
+| Scraping des historiques | Semaines 1 et 2 |
+| Nettoyage et normalisation | Mi-semaine 1 à fin de semaine 2 |
+| Base de données SQLite | Semaines 1 et 2 |
+| Analyses statistiques | Semaines 2 et 3 |
+| Dashboard | Semaine 1 à début de semaine 4 |
+| Automatisation | Mi-semaine 2 à mi-semaine 4 |
+| Tests d'intégration | Semaines 3 et 4 |
+
+Le détail par personne est dans le [planning en PDF](docs/AgroWatch_Calendriers_de_travail.pdf), écrit au début du projet.
