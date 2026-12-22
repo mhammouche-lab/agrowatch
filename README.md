@@ -4,6 +4,7 @@ Projet de web scraping et d'analyse de données, M1 Data & IA, Eugenia School.
 
 | | |
 |---|---|
+| **Le dashboard en ligne** | [agrowatch-eugenia.streamlit.app](https://agrowatch-eugenia.streamlit.app/) (le premier chargement peut prendre quelques minutes) |
 | **Toutes les données en JSON** | [agrowatch.zip](https://github.com/mhammouche-lab/agrowatch/releases/download/donnees-2026-11-29/agrowatch.zip) (42 Mo ; 852 Mo et 1 377 973 prix une fois décompressé) |
 | **Un extrait du JSON** | [data/agrowatch_extrait.json](data/agrowatch_extrait.json) (361 prix : jusqu'à 10 par marché, à la dernière date) |
 | **Le script de scraping** | [scripts/collecter.py](scripts/collecter.py) |
